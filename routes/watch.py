@@ -307,7 +307,7 @@ def stream_video(stream_token: str):
     is_admin_preview = bool(payload.get("adm"))
 
     video = db.session.get(Video, int(video_id)) if video_id else None
-    if video is None or video.storage_provider not in {"local", "supabase", "cloudflare_r2"}:
+    if video is None or video.storage_provider not in {"local", "supabase", "cloudflare_r2", "backblaze_b2", "s3"}:
         abort(404)
 
     if is_admin_preview:
@@ -329,7 +329,7 @@ def stream_video(stream_token: str):
         if ws is None:
             abort(403)
 
-    if video.storage_provider == "cloudflare_r2":
+    if video.storage_provider in {"cloudflare_r2", "backblaze_b2", "s3"}:
         if not is_r2_configured():
             abort(503)
         try:
