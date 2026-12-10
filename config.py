@@ -109,6 +109,13 @@ class BaseConfig:
     CLOUDFLARE_STREAM_KEY_ID = os.environ.get("CLOUDFLARE_STREAM_KEY_ID", "")
     CLOUDFLARE_STREAM_JWK = os.environ.get("CLOUDFLARE_STREAM_JWK", "")
 
+    # Supabase Private Storage (free persistent cloud storage)
+    SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    SUPABASE_STORAGE_BUCKET = os.environ.get(
+        "SUPABASE_STORAGE_BUCKET", "shree-yoga-media"
+    ).strip()
+
     # One-time watch policy
     DEFAULT_LINK_EXPIRY_DAYS = int(os.environ.get("DEFAULT_LINK_EXPIRY_DAYS", "7"))
     DEFAULT_COMPLETION_PERCENTAGE = int(

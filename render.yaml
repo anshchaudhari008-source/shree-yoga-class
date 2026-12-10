@@ -1,27 +1,15 @@
-# Render Blueprint for Shree Yoga Class
-# Note: Persistent Disk storage for uploaded videos requires a paid Web Service plan (e.g. starter)
-# and a paid PostgreSQL database (basic-256mb) so data is never lost or expired.
-
-databases:
-  - name: shree-yoga-db
-    databaseName: shree_yoga_class
-    user: shree_yoga
-    postgresMajorVersion: "16"
-    plan: basic-256mb
-    diskSizeGB: 5
+# Zero-Cost Permanent Cloud Setup for Shree Yoga Class ($0/month, no credit card required)
+# Database: External Free PostgreSQL (Neon or Supabase DATABASE_URL — never expires after 30 days)
+# Videos & Images: Supabase Private Storage Bucket (1 GB free persistent private storage with signed URLs)
 
 services:
   - type: web
     name: shree-yoga-class
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --preload -w 2 --threads 4 --timeout 180 -b 0.0.0.0:$PORT app:app
+    startCommand: gunicorn --preload -w 1 --threads 4 --timeout 180 -b 0.0.0.0:$PORT app:app
     healthCheckPath: /login
-    disk:
-      name: shree-yoga-uploads
-      mountPath: /opt/render/project/src/uploads
-      sizeGB: 10
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
@@ -30,11 +18,15 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: shree-yoga-db
-          property: connectionString
-      - key: UPLOAD_ROOT_DIR
-        value: /opt/render/project/src/uploads
+        sync: false
+      - key: VIDEO_STORAGE_PROVIDER
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: shree-yoga-media
       - key: SESSION_COOKIE_SECURE
         value: "true"
       - key: SEED_SAMPLE_DATA
@@ -53,5 +45,3 @@ services:
         value: Yoga Instructor, Power Yoga Instructor & Face Yoga Instructor
       - key: CONTACT_PHONE
         value: "7977239767"
-      - key: VIDEO_STORAGE_PROVIDER
-        value: local
