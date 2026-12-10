@@ -1,0 +1,208 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Studio Settings{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head-group">
+    <span class="page-head-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </span>
+    <div>
+      <span class="page-head-eyebrow">Studio Configuration</span>
+      <h2>Studio Settings</h2>
+      <p>Manage instructor profile, security, branding, private link introduction, and video defaults.</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <a href="{{ url_for('admin.intro_editor') }}" class="btn btn-gold">Edit Private Link Introduction</a>
+  </div>
+</div>
+
+<section class="panel-card panel-card-featured" style="margin-bottom:1.35rem;">
+  <div class="panel-head">
+    <div class="panel-head-group">
+      <span class="panel-head-icon panel-head-icon-gold" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </span>
+      <div>
+        <h3>Private Link Introduction Page</h3>
+        <span class="panel-head-sub">Customize the welcome screen clients see before watching their private video</span>
+      </div>
+    </div>
+    <a href="{{ url_for('admin.intro_preview') }}" target="_blank" rel="noopener noreferrer" class="panel-pill-link">Preview Current Page &nearr;</a>
+  </div>
+  <div class="settings-featured-body">
+    <p class="settings-featured-desc">
+      Update your owner photograph, brand heading, qualifications, welcome greeting, about section, description, and watch button label anytime without touching code.
+    </p>
+    <a href="{{ url_for('admin.intro_editor') }}" class="btn btn-gold">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Open Private Link Introduction Editor</span>
+    </a>
+  </div>
+</section>
+
+<div class="settings-grid">
+  <section class="panel-card panel-card-stretch">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <div>
+          <h3>Admin Profile</h3>
+          <span class="panel-head-sub">Instructor identity &amp; contact email</span>
+        </div>
+      </div>
+    </div>
+    <form method="POST" class="form-stack settings-form-stretch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="section" value="profile" />
+      <div class="form-group">
+        <label for="full_name">Instructor Name</label>
+        <input type="text" id="full_name" name="full_name" value="{{ admin.full_name }}" required />
+      </div>
+      <div class="form-group">
+        <label for="qualification">Qualification</label>
+        <input type="text" id="qualification" name="qualification" value="{{ admin.qualification }}" required />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="phone">Phone</label>
+          <input type="tel" id="phone" name="phone" value="{{ admin.phone }}" required />
+        </div>
+        <div class="form-group">
+          <label for="email">Admin Email</label>
+          <input type="email" id="email" name="email" value="{{ admin.email }}" required />
+        </div>
+      </div>
+      <div class="settings-form-footer">
+        <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel-card panel-card-stretch">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon panel-head-icon-teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <div>
+          <h3>Security &amp; Sessions</h3>
+          <span class="panel-head-sub">Password protection &amp; active devices</span>
+        </div>
+      </div>
+    </div>
+    <form method="POST" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="section" value="password" />
+      <div class="form-group">
+        <label for="current_password">Current Password</label>
+        <input type="password" id="current_password" name="current_password" required />
+      </div>
+      <div class="form-group">
+        <label for="new_password">New Password (min 8 chars)</label>
+        <input type="password" id="new_password" name="new_password" minlength="8" required />
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Confirm New Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" minlength="8" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Update Password</button>
+    </form>
+
+    <hr class="divider" />
+    <form action="{{ url_for('auth.logout_all_sessions') }}" method="POST" onsubmit="return confirm('Sign out all devices and browsers?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-danger-outline btn-block">Logout All Sessions</button>
+    </form>
+  </section>
+
+  <section class="panel-card panel-card-stretch">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon panel-head-icon-gold" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+        </span>
+        <div>
+          <h3>Website Branding</h3>
+          <span class="panel-head-sub">Studio title, contact number &amp; logo</span>
+        </div>
+      </div>
+    </div>
+    <form method="POST" enctype="multipart/form-data" class="form-stack settings-form-stretch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="section" value="website" />
+      <div class="form-group">
+        <label for="website_name">Website Name</label>
+        <input type="text" id="website_name" name="website_name" value="{{ site.website_name }}" required />
+      </div>
+      <div class="form-group">
+        <label for="contact_number">Contact Number</label>
+        <input type="tel" id="contact_number" name="contact_number" value="{{ site.contact_number }}" required />
+      </div>
+      <div class="form-group">
+        <label for="logo">Upload Custom Logo (Optional)</label>
+        <input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/webp" />
+      </div>
+      <div class="settings-form-footer">
+        <button type="submit" class="btn btn-primary btn-block">Save Branding</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel-card panel-card-stretch">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </span>
+        <div>
+          <h3>Video &amp; One-Time Watch Defaults</h3>
+          <span class="panel-head-sub">Expiry duration, completion lock &amp; storage</span>
+        </div>
+      </div>
+    </div>
+    <form method="POST" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="section" value="video" />
+      <div class="form-group">
+        <label for="default_expiry_days">Default Link Expiry (Days)</label>
+        <input type="number" id="default_expiry_days" name="default_expiry_days" min="1" max="365" value="{{ site.default_expiry_days }}" required />
+      </div>
+      <div class="form-group">
+        <label for="completion_percentage">Completion Threshold (%)</label>
+        <input type="number" id="completion_percentage" name="completion_percentage" min="50" max="100" value="{{ site.completion_percentage }}" required />
+        <small class="field-help">Once watched past this percentage, one-time links permanently lock as COMPLETED.</small>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" name="default_one_time" {% if site.default_one_time %}checked{% endif %} />
+        <span>Enable One-Time Watch by default for new links</span>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Save Video Settings</button>
+    </form>
+
+    <hr class="divider" />
+    <div class="storage-status-box">
+      <span class="badge badge-active">Active Storage</span>
+      <span>
+        {% if storage_provider == 'cloudflare_stream' and cloudflare_ready %}
+          Cloudflare Stream (Production Signed URLs)
+        {% elif storage_provider == 'supabase' and supabase_ready %}
+          Supabase Private Storage (Persistent Signed URLs)
+        {% else %}
+          Local Private Storage (Signed Token Streaming)
+        {% endif %}
+      </span>
+    </div>
+
+    {% if sample_count > 0 %}
+      <form action="{{ url_for('admin.clear_sample_data') }}" method="POST" class="mt-md" onsubmit="return confirm('Remove all sample development videos and links?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-outline btn-block">Remove Sample Data ({{ sample_count }} videos)</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
