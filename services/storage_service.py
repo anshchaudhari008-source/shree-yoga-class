@@ -113,9 +113,14 @@ def validate_and_save_thumbnail(file_storage: FileStorage | None) -> str | None:
     if not any(header.startswith(sig) for sig in IMAGE_SIGNATURES):
         raise StorageValidationError("Uploaded thumbnail is not a valid PNG, JPEG, or WebP image.")
 
+    stored_name = f"{secrets.token_hex(12)}_{safe_name}"
+    if current_app.config.get("VIDEO_STORAGE_PROVIDER") == "supabase" and is_supabase_configured():
+        mime_type = mimetypes.guess_type(safe_name)[0] or "image/jpeg"
+        upload_stream_to_supabase(f"thumbnails/{stored_name}", file_storage.stream, mime_type)
+        return f"uploads/thumbnails/{stored_name}"
+
     thumb_dir = Path(current_app.config["THUMBNAIL_DIR"])
     thumb_dir.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{secrets.token_hex(12)}_{safe_name}"
     dest_path = thumb_dir / stored_name
     file_storage.save(dest_path)
     return f"uploads/thumbnails/{stored_name}"
@@ -130,6 +135,115 @@ def is_cloudflare_configured() -> bool:
     )
 
 
+def is_supabase_configured() -> bool:
+    cfg = current_app.config
+    return bool(
+        cfg.get("SUPABASE_URL")
+        and cfg.get("SUPABASE_SERVICE_ROLE_KEY")
+        and cfg.get("SUPABASE_STORAGE_BUCKET")
+    )
+
+
+def _supabase_headers(content_type: str | None = None) -> dict[str, str]:
+    key = current_app.config["SUPABASE_SERVICE_ROLE_KEY"]
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "apikey": key,
+    }
+    if content_type:
+        headers["Content-Type"] = content_type
+    return headers
+
+
+def _ensure_supabase_private_bucket() -> None:
+    base_url = current_app.config["SUPABASE_URL"]
+    bucket = current_app.config["SUPABASE_STORAGE_BUCKET"]
+    check_resp = requests.get(
+        f"{base_url}/storage/v1/bucket/{bucket}",
+        headers=_supabase_headers(),
+        timeout=15,
+    )
+    if check_resp.status_code == 200:
+        return
+    create_resp = requests.post(
+        f"{base_url}/storage/v1/bucket",
+        headers=_supabase_headers("application/json"),
+        json={"id": bucket, "name": bucket, "public": False},
+        timeout=15,
+    )
+    if create_resp.status_code >= 400 and create_resp.status_code != 409:
+        raise StorageProviderError(
+            f"Could not initialize Supabase bucket '{bucket}' ({create_resp.status_code})."
+        )
+
+
+def upload_stream_to_supabase(object_path: str, stream, content_type: str) -> str:
+    """Upload a private video, thumbnail, or intro image to Supabase Storage."""
+    base_url = current_app.config["SUPABASE_URL"]
+    bucket = current_app.config["SUPABASE_STORAGE_BUCKET"]
+    _ensure_supabase_private_bucket()
+
+    stream.seek(0)
+    headers = _supabase_headers(content_type)
+    headers["x-upsert"] = "true"
+    resp = requests.post(
+        f"{base_url}/storage/v1/object/{bucket}/{object_path}",
+        headers=headers,
+        data=stream,
+        timeout=180,
+    )
+    if resp.status_code >= 400:
+        raise StorageProviderError(
+            f"Supabase storage upload failed ({resp.status_code}): {resp.text[:200]}"
+        )
+    return object_path
+
+
+def create_supabase_signed_url(object_path: str, expires_in: int | None = None) -> str:
+    """Generate a short-lived signed URL for a private Supabase Storage object."""
+    base_url = current_app.config["SUPABASE_URL"]
+    bucket = current_app.config["SUPABASE_STORAGE_BUCKET"]
+    ttl = int(
+        expires_in
+        if expires_in is not None
+        else current_app.config.get("SIGNED_STREAM_TTL_SECONDS", 120)
+    )
+    resp = requests.post(
+        f"{base_url}/storage/v1/object/sign/{bucket}/{object_path}",
+        headers=_supabase_headers("application/json"),
+        json={"expiresIn": ttl},
+        timeout=15,
+    )
+    if resp.status_code >= 400:
+        raise StorageProviderError(f"Failed to sign Supabase media URL ({resp.status_code}).")
+    data = resp.json()
+    signed = (data.get("signedURL") or data.get("signedUrl") or "").strip()
+    if not signed:
+        raise StorageProviderError("Supabase did not return a signed URL.")
+    if signed.startswith("http://") or signed.startswith("https://"):
+        return signed
+    if signed.startswith("/storage/v1"):
+        return f"{base_url}{signed}"
+    return f"{base_url}/storage/v1/{signed.lstrip('/')}"
+
+
+def delete_supabase_object(object_path: str) -> None:
+    """Remove an explicitly deleted object from Supabase Storage."""
+    if not object_path or not is_supabase_configured():
+        return
+    base_url = current_app.config["SUPABASE_URL"]
+    bucket = current_app.config["SUPABASE_STORAGE_BUCKET"]
+    try:
+        requests.delete(
+            f"{base_url}/storage/v1/object/{bucket}",
+            headers=_supabase_headers("application/json"),
+            json={"prefixes": [object_path]},
+            timeout=20,
+        )
+    except requests.RequestException:
+        pass
+
+
 def save_private_video(file_storage: FileStorage) -> dict[str, Any]:
     """Store a private video either in Cloudflare Stream (prod) or non-public local storage (dev)."""
     safe_name, mime_type, size_bytes = validate_video_upload(file_storage)
@@ -140,6 +254,21 @@ def save_private_video(file_storage: FileStorage) -> dict[str, Any]:
                 "Cloudflare Stream is selected, but CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are missing."
             )
         return _upload_to_cloudflare_stream(file_storage, safe_name, mime_type, size_bytes)
+
+    if current_app.config.get("VIDEO_STORAGE_PROVIDER") == "supabase":
+        if not is_supabase_configured():
+            raise StorageProviderError(
+                "Supabase Storage is selected, but SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are missing."
+            )
+        stored_key = f"videos/{secrets.token_hex(16)}_{safe_name}"
+        upload_stream_to_supabase(stored_key, file_storage.stream, mime_type)
+        return {
+            "storage_provider": "supabase",
+            "storage_key": stored_key,
+            "original_filename": safe_name,
+            "mime_type": mime_type,
+            "file_size_bytes": size_bytes,
+        }
 
     video_dir = Path(current_app.config["PRIVATE_VIDEO_DIR"])
     video_dir.mkdir(parents=True, exist_ok=True)
@@ -200,6 +329,8 @@ def delete_stored_video(storage_provider: str, storage_key: str) -> None:
         candidate = Path(current_app.config["PRIVATE_VIDEO_DIR"]) / storage_key
         if candidate.is_file():
             candidate.unlink(missing_ok=True)
+    elif storage_provider == "supabase":
+        delete_supabase_object(storage_key)
     elif storage_provider == "cloudflare_stream" and is_cloudflare_configured():
         account_id = current_app.config["CLOUDFLARE_ACCOUNT_ID"]
         api_token = current_app.config["CLOUDFLARE_API_TOKEN"]

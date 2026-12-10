@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import secrets
 from pathlib import Path
 
@@ -15,7 +16,12 @@ from models.intro_settings import (
     DEFAULT_DESCRIPTION,
     DEFAULT_QUALIFICATIONS,
 )
-from services.storage_service import IMAGE_SIGNATURES, StorageValidationError
+from services.storage_service import (
+    IMAGE_SIGNATURES,
+    StorageValidationError,
+    is_supabase_configured,
+    upload_stream_to_supabase,
+)
 
 
 def get_intro_settings() -> IntroPageSettings:
@@ -67,9 +73,14 @@ def save_intro_photo(file_storage: FileStorage | None) -> str | None:
     if not any(header.startswith(sig) for sig in IMAGE_SIGNATURES):
         raise StorageValidationError("Uploaded file is not a valid PNG, JPEG, or WebP image.")
 
+    stored_name = f"{secrets.token_hex(12)}_{safe_name}"
+    if current_app.config.get("VIDEO_STORAGE_PROVIDER") == "supabase" and is_supabase_configured():
+        mime_type = mimetypes.guess_type(safe_name)[0] or "image/jpeg"
+        upload_stream_to_supabase(f"intro/{stored_name}", file_storage.stream, mime_type)
+        return f"uploads/intro/{stored_name}"
+
     intro_dir = Path(current_app.config["INTRO_MEDIA_DIR"])
     intro_dir.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{secrets.token_hex(12)}_{safe_name}"
     dest = intro_dir / stored_name
     file_storage.save(dest)
     return f"uploads/intro/{stored_name}"
