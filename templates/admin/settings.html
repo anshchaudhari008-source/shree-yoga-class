@@ -186,7 +186,17 @@
     <hr class="divider" />
     <div class="storage-status-box">
       <span class="badge badge-active">Active Storage</span>
-      <span>{{ 'Cloudflare Stream (Production Signed URLs)' if storage_provider == 'cloudflare_stream' and cloudflare_ready else 'Local Private Storage (Signed Token Streaming)' }}</span>
+      <span>
+        {% if storage_provider == 'cloudflare_stream' and cloudflare_ready %}
+          Cloudflare Stream (Production Signed URLs)
+        {% elif storage_provider == 'cloudflare_r2' and r2_ready %}
+          Cloudflare R2 Private Storage (10 GB Free, Large Videos up to 500 MB)
+        {% elif storage_provider == 'supabase' and supabase_ready %}
+          Supabase Private Storage (Persistent Signed URLs)
+        {% else %}
+          Local Private Storage (Signed Token Streaming)
+        {% endif %}
+      </span>
     </div>
 
     {% if sample_count > 0 %}
