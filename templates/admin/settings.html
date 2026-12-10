@@ -189,8 +189,10 @@
       <span>
         {% if storage_provider == 'cloudflare_stream' and cloudflare_ready %}
           Cloudflare Stream (Production Signed URLs)
-        {% elif storage_provider == 'cloudflare_r2' and r2_ready %}
-          Cloudflare R2 Private Storage (10 GB Free, Large Videos up to 500 MB)
+        {% elif storage_provider == 'backblaze_b2' and r2_ready %}
+          Backblaze B2 Private Storage (10 GB Free, Zero Card, Large Videos)
+        {% elif storage_provider in ['cloudflare_r2', 's3'] and r2_ready %}
+          Cloudflare R2 / S3 Private Storage (10 GB Free, Large Videos up to 500 MB)
         {% elif storage_provider == 'supabase' and supabase_ready %}
           Supabase Private Storage (Persistent Signed URLs)
         {% else %}
