@@ -143,34 +143,61 @@ def is_supabase_configured() -> bool:
     )
 
 
-def is_r2_configured() -> bool:
+S3_COMPAT_PROVIDERS = {"cloudflare_r2", "backblaze_b2", "s3"}
+
+
+def _resolve_s3_settings() -> tuple[str, str, str, str, str]:
+    """Resolve endpoint, region, keys, and bucket for Backblaze B2, Cloudflare R2, or S3."""
     cfg = current_app.config
-    return bool(
-        cfg.get("R2_ACCOUNT_ID")
-        and cfg.get("R2_ACCESS_KEY_ID")
-        and cfg.get("R2_SECRET_ACCESS_KEY")
-        and cfg.get("R2_BUCKET_NAME")
-    )
+    access_key = (cfg.get("S3_ACCESS_KEY_ID") or cfg.get("R2_ACCESS_KEY_ID") or "").strip()
+    secret_key = (cfg.get("S3_SECRET_ACCESS_KEY") or cfg.get("R2_SECRET_ACCESS_KEY") or "").strip()
+    bucket = (cfg.get("S3_BUCKET_NAME") or cfg.get("R2_BUCKET_NAME") or "").strip()
+
+    endpoint = (cfg.get("S3_ENDPOINT_URL") or "").strip().rstrip("/")
+    region = (cfg.get("S3_REGION") or "").strip()
+
+    if endpoint:
+        if not endpoint.startswith(("http://", "https://")):
+            endpoint = f"https://{endpoint}"
+        if not region:
+            if ".backblazeb2.com" in endpoint and "s3." in endpoint:
+                region = endpoint.split("s3.", 1)[1].split(".backblazeb2.com", 1)[0]
+            else:
+                region = "auto"
+    else:
+        acct = (cfg.get("R2_ACCOUNT_ID") or cfg.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+        endpoint = f"https://{acct}.r2.cloudflarestorage.com" if acct else ""
+        region = region or "auto"
+
+    return endpoint, region, access_key, secret_key, bucket
+
+
+def is_r2_configured() -> bool:
+    endpoint, _, access_key, secret_key, bucket = _resolve_s3_settings()
+    return bool(endpoint and access_key and secret_key and bucket)
 
 
 def _get_r2_client():
     import boto3
     from botocore.config import Config
 
-    account_id = current_app.config["R2_ACCOUNT_ID"]
+    endpoint, region, access_key, secret_key, _ = _resolve_s3_settings()
     return boto3.client(
         service_name="s3",
-        endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
-        aws_access_key_id=current_app.config["R2_ACCESS_KEY_ID"],
-        aws_secret_access_key=current_app.config["R2_SECRET_ACCESS_KEY"],
-        region_name="auto",
-        config=Config(signature_version="s3v4"),
+        endpoint_url=endpoint,
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+        region_name=region,
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+        ),
     )
 
 
 def upload_stream_to_r2(object_key: str, stream, content_type: str) -> str:
-    """Stream large video or media uploads (100-500 MB+) to Cloudflare R2 via S3 multipart."""
-    bucket = current_app.config["R2_BUCKET_NAME"]
+    """Stream large video or media uploads (100-500 MB+) to Backblaze B2 / Cloudflare R2."""
+    _, _, _, _, bucket = _resolve_s3_settings()
     stream.seek(0)
     try:
         client = _get_r2_client()
@@ -181,15 +208,15 @@ def upload_stream_to_r2(object_key: str, stream, content_type: str) -> str:
             ExtraArgs={"ContentType": content_type},
         )
     except Exception as exc:
-        raise StorageProviderError(f"Cloudflare R2 upload failed: {exc}") from exc
+        raise StorageProviderError(f"Cloud S3/B2 upload failed: {exc}") from exc
     return object_key
 
 
 def create_r2_signed_url(
     object_key: str, expires_in: int | None = None, content_type: str | None = None
 ) -> str:
-    """Generate a short-lived S3v4 presigned GET URL for private Cloudflare R2 playback."""
-    bucket = current_app.config["R2_BUCKET_NAME"]
+    """Generate a short-lived S3v4 presigned GET URL for private video/media playback."""
+    _, _, _, _, bucket = _resolve_s3_settings()
     ttl = int(
         expires_in
         if expires_in is not None
@@ -210,14 +237,14 @@ def create_r2_signed_url(
             ExpiresIn=ttl,
         )
     except Exception as exc:
-        raise StorageProviderError(f"Failed to sign Cloudflare R2 media URL: {exc}") from exc
+        raise StorageProviderError(f"Failed to sign cloud media URL: {exc}") from exc
 
 
 def delete_r2_object(object_key: str) -> None:
-    """Remove an explicitly deleted object from Cloudflare R2."""
+    """Remove an explicitly deleted object from Backblaze B2 / Cloudflare R2."""
     if not object_key or not is_r2_configured():
         return
-    bucket = current_app.config["R2_BUCKET_NAME"]
+    _, _, _, _, bucket = _resolve_s3_settings()
     try:
         client = _get_r2_client()
         client.delete_object(Bucket=bucket, Key=object_key)
@@ -228,7 +255,7 @@ def delete_r2_object(object_key: str) -> None:
 def upload_media_asset(object_key: str, stream, content_type: str) -> bool:
     """Upload non-video media (thumbnails/intro photo) to active cloud storage when enabled."""
     provider = current_app.config.get("VIDEO_STORAGE_PROVIDER")
-    if provider == "cloudflare_r2" and is_r2_configured():
+    if provider in S3_COMPAT_PROVIDERS and is_r2_configured():
         upload_stream_to_r2(object_key, stream, content_type)
         return True
     if provider == "supabase" and is_supabase_configured():
@@ -242,7 +269,7 @@ def sign_remote_media_url(
 ) -> str | None:
     """Return a short-lived signed URL for thumbnails/intro photos stored in active cloud storage."""
     provider = current_app.config.get("VIDEO_STORAGE_PROVIDER")
-    if provider == "cloudflare_r2" and is_r2_configured():
+    if provider in S3_COMPAT_PROVIDERS and is_r2_configured():
         return create_r2_signed_url(object_key, expires_in=expires_in, content_type=content_type)
     if provider == "supabase" and is_supabase_configured():
         return create_supabase_signed_url(object_key, expires_in=expires_in)
@@ -364,15 +391,16 @@ def save_private_video(file_storage: FileStorage) -> dict[str, Any]:
             )
         return _upload_to_cloudflare_stream(file_storage, safe_name, mime_type, size_bytes)
 
-    if current_app.config.get("VIDEO_STORAGE_PROVIDER") == "cloudflare_r2":
+    provider = current_app.config.get("VIDEO_STORAGE_PROVIDER")
+    if provider in S3_COMPAT_PROVIDERS:
         if not is_r2_configured():
             raise StorageProviderError(
-                "Cloudflare R2 is selected, but R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY are missing."
+                f"{provider} storage is selected, but endpoint/access key/secret key/bucket are missing."
             )
         stored_key = f"videos/{secrets.token_hex(16)}_{safe_name}"
         upload_stream_to_r2(stored_key, file_storage.stream, mime_type)
         return {
-            "storage_provider": "cloudflare_r2",
+            "storage_provider": provider,
             "storage_key": stored_key,
             "original_filename": safe_name,
             "mime_type": mime_type,
@@ -457,7 +485,7 @@ def delete_stored_video(storage_provider: str, storage_key: str) -> None:
         candidate = Path(current_app.config["PRIVATE_VIDEO_DIR"]) / storage_key
         if candidate.is_file():
             candidate.unlink(missing_ok=True)
-    elif storage_provider == "cloudflare_r2":
+    elif storage_provider in S3_COMPAT_PROVIDERS:
         delete_r2_object(storage_key)
     elif storage_provider == "supabase":
         delete_supabase_object(storage_key)
