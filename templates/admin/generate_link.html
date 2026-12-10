@@ -1,0 +1,291 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Generate Private Link{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head-group">
+    <span class="page-head-icon page-head-icon-gold" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </span>
+    <div>
+      <span class="page-head-eyebrow">WhatsApp Client Access</span>
+      <h2>Generate Private Client Link</h2>
+      <p>Create a personal, cryptographically random, one-time watch link to share via WhatsApp.</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <span class="page-count-pill">{{ videos|length }} active video{{ '' if videos|length == 1 else 's' }}</span>
+    <a href="{{ url_for('links.list_links') }}" class="btn btn-outline">View All Links</a>
+  </div>
+</div>
+
+{% if not videos %}
+  <div class="empty-state-card empty-state-wellness">
+    <div class="empty-state-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </div>
+    <h3>No active videos available</h3>
+    <p>Upload a private yoga video first before generating a personal client access link.</p>
+    <div class="empty-state-actions">
+      <a href="{{ url_for('videos.upload_video') }}" class="btn btn-gold">+ Upload Video</a>
+      <a href="{{ url_for('classes.list_classes') }}" class="btn btn-outline">Browse Classes</a>
+    </div>
+    <div class="empty-guide-steps" aria-label="Link Generation Flow">
+      <div class="empty-guide-step">
+        <span class="empty-step-num">1</span>
+        <div>
+          <strong>Upload Session</strong>
+          <span>Add a private yoga video to any class</span>
+        </div>
+      </div>
+      <div class="empty-guide-step">
+        <span class="empty-step-num">2</span>
+        <div>
+          <strong>Create Link</strong>
+          <span>Assign client name, phone &amp; expiry</span>
+        </div>
+      </div>
+      <div class="empty-guide-step">
+        <span class="empty-step-num">3</span>
+        <div>
+          <strong>Share on WhatsApp</strong>
+          <span>Client watches once via intro page</span>
+        </div>
+      </div>
+    </div>
+    <svg class="empty-state-wave" viewBox="0 0 600 44" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,26 C150,4 320,44 470,18 C525,8 565,16 600,24 L600,44 L0,44 Z" fill="rgba(167, 219, 179, 0.24)" />
+      <path d="M0,34 C190,18 370,46 530,24 C565,19 585,24 600,30 L600,44 L0,44 Z" fill="rgba(223, 192, 115, 0.18)" />
+    </svg>
+  </div>
+{% else %}
+  <div class="workspace-split-grid">
+    <section class="panel-card">
+      <form method="POST" action="{{ url_for('links.generate_link') }}" class="form-stack" id="generateLinkForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% set default_mode = 'existing' if clients else 'new' %}
+      <input type="hidden" id="clientModeInput" name="client_mode" value="{{ default_mode }}" />
+
+      <div class="form-section-head">
+        <span class="form-step-pill">1</span>
+        <div>
+          <h3>Select Client</h3>
+          <p>Search and pick a saved client (no need to re-type mobile numbers) or add a new permanent client.</p>
+        </div>
+      </div>
+
+      <div class="client-mode-tabs" role="tablist" aria-label="Client selection mode">
+        <button
+          type="button"
+          class="client-mode-tab {% if default_mode == 'existing' %}active{% endif %}"
+          data-client-mode="existing"
+          {% if not clients %}disabled title="Save a client first or use Add New Client"{% endif %}
+        >
+          Select Existing Client ({{ clients|length }})
+        </button>
+        <button
+          type="button"
+          class="client-mode-tab {% if default_mode == 'new' %}active{% endif %}"
+          data-client-mode="new"
+        >
+          + Add New Client
+        </button>
+        <a href="{{ url_for('clients.list_clients') }}" class="panel-pill-link client-manage-shortcut">Manage Clients &rarr;</a>
+      </div>
+
+      <div id="existingClientPanel" class="{% if default_mode != 'existing' %}hidden{% endif %}">
+        <div class="form-group">
+          <div class="client-search-header">
+            <label for="clientSearchInput">Search Existing Client (Name or Mobile)</label>
+            <span class="client-search-count" id="clientSearchCount">{{ clients|length }} client{{ '' if clients|length == 1 else 's' }}</span>
+          </div>
+          <div class="filter-search-wrap">
+            <svg class="filter-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              type="search"
+              id="clientSearchInput"
+              placeholder="Type name, mobile number, or client ID to filter..."
+              autocomplete="off"
+              aria-label="Search existing client by name or mobile"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="client_id">Saved Client Dropdown *</label>
+          <select id="client_id" name="client_id" {% if default_mode == 'existing' %}required{% endif %}>
+            <option value="">-- Select a saved client --</option>
+            {% for c in clients %}
+              {% set lcnt = client_link_counts.get(c.id, 0) %}
+              <option
+                value="{{ c.id }}"
+                data-name="{{ c.name }}"
+                data-phone="{{ c.phone }}"
+                data-ext-id="{{ c.external_client_id or '' }}"
+                data-links="{{ lcnt }}"
+                data-search="{{ (c.name ~ ' ' ~ c.phone ~ ' ' ~ (c.external_client_id or ''))|lower }}"
+                {% if selected_client_id == c.id %}selected{% endif %}
+              >
+                {{ c.name }} — {{ c.phone }}{% if c.external_client_id %} ({{ c.external_client_id }}){% endif %} • {{ lcnt }} link{{ '' if lcnt == 1 else 's' }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="client-quick-list" id="clientQuickList" role="listbox" aria-label="Quick pick client">
+          {% for c in clients %}
+            {% set lcnt = client_link_counts.get(c.id, 0) %}
+            <button
+              type="button"
+              class="client-quick-option {% if selected_client_id == c.id %}selected{% endif %}"
+              data-client-id="{{ c.id }}"
+              data-name="{{ c.name }}"
+              data-phone="{{ c.phone }}"
+              data-ext-id="{{ c.external_client_id or '' }}"
+              data-links="{{ lcnt }}"
+              data-search="{{ (c.name ~ ' ' ~ c.phone ~ ' ' ~ (c.external_client_id or ''))|lower }}"
+            >
+              <span class="client-quick-main">
+                <strong>{{ c.name }}</strong>
+                <span>{{ c.phone }}{% if c.external_client_id %} • ID: {{ c.external_client_id }}{% endif %}</span>
+              </span>
+              <span class="badge badge-muted">{{ lcnt }} link{{ '' if lcnt == 1 else 's' }}</span>
+            </button>
+          {% endfor %}
+        </div>
+
+        <div id="selectedClientSummary" class="selected-client-summary hidden" aria-live="polite">
+          <div>
+            <strong id="selectedClientName"></strong>
+            <span id="selectedClientMeta"></span>
+          </div>
+          <a id="selectedClientHistoryLink" href="#" class="panel-pill-link">View History &rarr;</a>
+        </div>
+      </div>
+
+      <div id="newClientPanel" class="{% if default_mode == 'existing' %}hidden{% endif %}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="client_name">Client Name *</label>
+            <input type="text" id="client_name" name="client_name" {% if default_mode == 'new' %}required{% endif %} placeholder="e.g., Anjali Deshmukh" />
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone Number (WhatsApp) *</label>
+            <input type="tel" id="phone" name="phone" {% if default_mode == 'new' %}required{% endif %} placeholder="e.g., 9876543210" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="external_client_id">Optional Client ID</label>
+            <input type="text" id="external_client_id" name="external_client_id" placeholder="e.g., SYC-204" />
+          </div>
+          <div class="form-group">
+            <label for="notes">Optional Notes</label>
+            <input type="text" id="notes" name="notes" placeholder="e.g., Morning batch" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section-head">
+        <span class="form-step-pill">2</span>
+        <div>
+          <h3>Video &amp; Access Rules</h3>
+          <p>Select the yoga session, expiry window, and one-time protection rule.</p>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="video_id">Video *</label>
+        <select id="video_id" name="video_id" required>
+          <option value="">-- Select Video --</option>
+          {% for vid in videos %}
+            <option value="{{ vid.id }}" {% if selected_video_id == vid.id %}selected{% endif %}>
+              {{ vid.yoga_class.name }} — {{ vid.title }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="expiry_preset">Expiry *</label>
+          <select id="expiry_preset" name="expiry_preset" data-toggle-custom="customExpiryGroup">
+            <option value="1" {% if site.default_expiry_days == 1 %}selected{% endif %}>1 day</option>
+            <option value="3" {% if site.default_expiry_days == 3 %}selected{% endif %}>3 days</option>
+            <option value="7" {% if site.default_expiry_days == 7 %}selected{% endif %}>7 days</option>
+            <option value="15" {% if site.default_expiry_days == 15 %}selected{% endif %}>15 days</option>
+            <option value="30" {% if site.default_expiry_days == 30 %}selected{% endif %}>30 days</option>
+            <option value="custom">Custom expiry date &amp; time</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="access_type">Access Type</label>
+          <select id="access_type" name="access_type">
+            <option value="ONE_TIME" {% if site.default_one_time %}selected{% endif %}>ONE-TIME WATCH (Recommended)</option>
+            <option value="MULTI_WATCH" {% if not site.default_one_time %}selected{% endif %}>Multi-Watch Until Expiry</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group hidden" id="customExpiryGroup">
+        <label for="custom_expiry">Custom Expiry Date &amp; Time</label>
+        <input type="datetime-local" id="custom_expiry" name="custom_expiry" />
+      </div>
+
+      <div class="info-callout">
+        <strong>Server-Side One-Time Watch Protection:</strong>
+        <span>Once the client watches {{ site.completion_percentage }}% or finishes the session, the link automatically locks as COMPLETED across all browsers and devices.</span>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Generate Secure Private Link</span>
+        </button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+    </section>
+
+    <aside class="panel-card workspace-side-panel">
+      <div class="panel-head">
+        <div class="panel-head-group">
+          <span class="panel-head-icon panel-head-icon-gold" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <div>
+            <h3>Private Client Experience</h3>
+            <span class="panel-head-sub">What happens after generating</span>
+          </div>
+        </div>
+      </div>
+      <div class="guide-list">
+        <div class="guide-list-item">
+          <span class="empty-step-num">1</span>
+          <div>
+            <strong>Owner Introduction First</strong>
+            <span>Clients greet Bhagyashree Nirmala Rajaram Gunjal and studio credentials before tapping <em>Watch Your Video</em>.</span>
+          </div>
+        </div>
+        <div class="guide-list-item">
+          <span class="empty-step-num">2</span>
+          <div>
+            <strong>Automatic Completion Lock</strong>
+            <span>One-time links permanently lock across all devices once {{ site.completion_percentage }}% of the session is watched.</span>
+          </div>
+        </div>
+        <div class="guide-list-item">
+          <span class="empty-step-num">3</span>
+          <div>
+            <strong>Instant WhatsApp Sharing</strong>
+            <span>Opens a pre-filled WhatsApp invitation ready to send directly to your client's number.</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+{% endif %}
+{% endblock %}

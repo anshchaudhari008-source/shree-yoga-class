@@ -1,0 +1,70 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ yoga_class.name }} Videos{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ url_for('classes.list_classes') }}" class="breadcrumb-link">&larr; All Classes</a>
+    <h2>{{ yoga_class.name }}</h2>
+    <p>{{ yoga_class.description or 'Manage private session videos in this class.' }}</p>
+  </div>
+  <a href="{{ url_for('videos.upload_video', class_id=yoga_class.id) }}" class="btn btn-gold">+ Upload Video</a>
+</div>
+
+{% if videos %}
+  <div class="responsive-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Video</th>
+          <th>Duration</th>
+          <th>Uploaded</th>
+          <th>Status</th>
+          <th>Private Links</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vid in videos %}
+          <tr>
+            <td data-label="Video">
+              <div class="table-video-cell">
+                <img src="{{ media_url(vid.thumbnail_path, yoga_class.thumbnail_path) }}" alt="{{ vid.title }}" class="table-thumb" />
+                <div>
+                  <strong>{{ vid.title }}</strong>
+                  {% if vid.is_sample %}<span class="badge badge-gold">Sample</span>{% endif %}
+                  {% if vid.description %}<div class="cell-sub">{{ vid.description[:80] }}{{ '...' if vid.description|length > 80 else '' }}</div>{% endif %}
+                </div>
+              </div>
+            </td>
+            <td data-label="Duration">{{ vid.formatted_duration }}</td>
+            <td data-label="Uploaded">{{ vid.created_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Status">
+              <span class="badge badge-{{ 'active' if vid.status == 'active' else 'muted' }}">{{ vid.status|title }}</span>
+            </td>
+            <td data-label="Private Links">{{ vid.link_count }}</td>
+            <td data-label="Actions">
+              <div class="action-group">
+                <a href="{{ url_for('videos.preview_video', video_id=vid.id) }}" class="btn btn-outline btn-xs">Preview</a>
+                <a href="{{ url_for('videos.edit_video', video_id=vid.id) }}" class="btn btn-outline btn-xs">Edit</a>
+                <a href="{{ url_for('links.generate_link', video_id=vid.id) }}" class="btn btn-gold btn-xs">Generate Private Link</a>
+                <form action="{{ url_for('videos.delete_video', video_id=vid.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this video and its related records?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="next" value="class" />
+                  <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state-card">
+    <h3>No videos in {{ yoga_class.name }} yet</h3>
+    <p>Upload a private video session to start sharing one-time links with clients.</p>
+    <a href="{{ url_for('videos.upload_video', class_id=yoga_class.id) }}" class="btn btn-primary">+ Upload Video</a>
+  </div>
+{% endif %}
+{% endblock %}

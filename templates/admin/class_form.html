@@ -1,0 +1,55 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ 'Edit Class' if yoga_class else 'Add New Class' }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{{ 'Edit Class' if yoga_class else 'Add New Class' }}</h2>
+    <p>{{ 'Update class details and thumbnail.' if yoga_class else 'Create a new yoga or wellness category.' }}</p>
+  </div>
+  <a href="{{ url_for('classes.list_classes') }}" class="btn btn-outline">Back to Classes</a>
+</div>
+
+<section class="panel-card form-panel">
+  <form method="POST" enctype="multipart/form-data" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <div class="form-group">
+      <label for="name">Class Name *</label>
+      <input
+        type="text"
+        id="name"
+        name="name"
+        value="{{ yoga_class.name if yoga_class else '' }}"
+        required
+        placeholder="e.g., Prenatal Yoga or Power Yoga"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3" placeholder="Brief description of what clients learn in this class">{{ yoga_class.description if yoga_class else '' }}</textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="active" {% if not yoga_class or yoga_class.status == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if yoga_class and yoga_class.status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="thumbnail">Thumbnail Image (Optional)</label>
+        <input type="file" id="thumbnail" name="thumbnail" accept="image/png,image/jpeg,image/webp" />
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ 'Save Changes' if yoga_class else 'Create Class' }}</button>
+      <a href="{{ url_for('classes.list_classes') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

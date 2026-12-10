@@ -1,0 +1,165 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Clients{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head-group">
+    <span class="page-head-icon page-head-icon-teal" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </span>
+    <div>
+      <span class="page-head-eyebrow">Permanent Client Directory</span>
+      <h2>Saved Clients</h2>
+      <p>Permanently store client details, view previous video link history, and assign new sessions without re-typing mobile numbers.</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <span class="page-count-pill" id="directoryCountPill">{{ total_clients }} client{{ '' if total_clients == 1 else 's' }}</span>
+    <a href="{{ url_for('links.generate_link') }}" class="btn btn-gold">+ Generate Private Link</a>
+  </div>
+</div>
+
+<section class="panel-card" id="addClientSection" style="margin-bottom: 1.25rem;">
+  <div class="panel-head">
+    <div class="panel-head-group">
+      <span class="panel-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      </span>
+      <div>
+        <h3>Add New Client</h3>
+        <span class="panel-head-sub">Saved permanently in the database until deleted by Admin</span>
+      </div>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('clients.add_client') }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-row">
+      <div class="form-group">
+        <label for="new_client_name">Client Name *</label>
+        <input type="text" id="new_client_name" name="name" required placeholder="e.g., Anjali Deshmukh" />
+      </div>
+      <div class="form-group">
+        <label for="new_client_phone">Mobile Number *</label>
+        <input type="tel" id="new_client_phone" name="phone" required placeholder="e.g., 9876543210" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="new_client_ext_id">Optional Client ID</label>
+        <input type="text" id="new_client_ext_id" name="external_client_id" placeholder="e.g., SYC-204" />
+      </div>
+      <div class="form-group">
+        <label for="new_client_notes">Optional Notes / Batch</label>
+        <input type="text" id="new_client_notes" name="notes" placeholder="e.g., Morning Face Yoga batch" />
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span>Save Client</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="panel-card filter-bar-card">
+  <form method="GET" action="{{ url_for('clients.list_clients') }}" class="filter-form">
+    <div class="filter-inputs">
+      <div class="filter-search-wrap">
+        <svg class="filter-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input
+          type="search"
+          id="directorySearchInput"
+          name="q"
+          value="{{ search }}"
+          placeholder="Search 50+ clients instantly by name, mobile number, or ID..."
+          aria-label="Search clients"
+        />
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      {% if search %}
+        <a href="{{ url_for('clients.list_clients') }}" class="btn btn-outline btn-sm">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+{% if client_rows %}
+  <div class="responsive-table-wrap">
+    <table class="data-table" id="clientsDirectoryTable">
+      <thead>
+        <tr>
+          <th>Client Name</th>
+          <th>Mobile Number</th>
+          <th>Notes / ID</th>
+          <th>Private Links</th>
+          <th>Saved On</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in client_rows %}
+          {% set c = row.client %}
+          <tr
+            class="client-directory-row"
+            data-search="{{ (c.name ~ ' ' ~ c.phone ~ ' ' ~ (c.external_client_id or '') ~ ' ' ~ (c.notes or ''))|lower }}"
+          >
+            <td data-label="Client Name">
+              <strong><a href="{{ url_for('clients.client_detail', client_id=c.id) }}" class="client-name-link">{{ c.name }}</a></strong>
+            </td>
+            <td data-label="Mobile Number">
+              <a href="tel:{{ c.phone }}" class="tel-link" aria-label="Call {{ c.phone }}">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>{{ c.phone }}</span>
+              </a>
+            </td>
+            <td data-label="Notes / ID">
+              {% if c.external_client_id %}<span class="badge badge-muted">ID: {{ c.external_client_id }}</span>{% endif %}
+              {% if c.notes %}<div class="cell-sub">{{ c.notes }}</div>{% endif %}
+              {% if not c.external_client_id and not c.notes %}<span class="cell-sub">—</span>{% endif %}
+            </td>
+            <td data-label="Private Links">
+              <span class="badge badge-gold">{{ row.link_count }} link{{ '' if row.link_count == 1 else 's' }}</span>
+              {% if row.latest_link %}
+                <div class="cell-sub">{{ row.latest_link.video.title }} ({{ row.latest_link.effective_status }})</div>
+              {% endif %}
+            </td>
+            <td data-label="Saved On">{{ c.created_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Actions">
+              <div class="action-group">
+                <a href="{{ url_for('links.generate_link', client_id=c.id) }}" class="btn btn-gold btn-xs">+ Generate Link</a>
+                <a href="{{ url_for('clients.client_detail', client_id=c.id) }}" class="btn btn-outline btn-xs">History &amp; Edit</a>
+                <form
+                  action="{{ url_for('clients.delete_client', client_id=c.id) }}"
+                  method="POST"
+                  onsubmit="return confirm('Are you sure you want to permanently delete this client and their private link history? Uploaded videos will remain stored.');"
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state-card empty-state-wellness">
+    <div class="empty-state-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </div>
+    {% if search %}
+      <h3>No clients match "{{ search }}"</h3>
+      <p>Clear your search to view all permanently saved clients.</p>
+      <div class="empty-state-actions">
+        <a href="{{ url_for('clients.list_clients') }}" class="btn btn-outline">Show All Clients</a>
+      </div>
+    {% else %}
+      <h3>No clients saved yet</h3>
+      <p>Use the form above to permanently save your clients so you can pick them quickly when sharing videos.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

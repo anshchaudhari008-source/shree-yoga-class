@@ -1,0 +1,396 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero-showcase" aria-label="Shree Yoga Class Studio Header">
+  <div class="hero-identity-panel">
+    <div class="hero-3d-ambient" aria-hidden="true">
+      <canvas class="ambient-particles-canvas"></canvas>
+      <span class="ambient-orb ambient-orb-1"></span>
+      <span class="ambient-orb ambient-orb-2"></span>
+      <svg class="hero-3d-lotus" viewBox="0 0 200 140" fill="none">
+        <path d="M100 14 C116 44 122 72 100 112 C78 72 84 44 100 14Z" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M100 112 C68 92 50 64 52 34 C76 48 92 74 100 112Z" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M100 112 C132 92 150 64 148 34 C124 48 108 74 100 112Z" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M100 114 C56 108 30 88 20 62 C50 68 78 86 100 114Z" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M100 114 C144 108 170 88 180 62 C150 68 122 86 100 114Z" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+    </div>
+
+    <div class="hero-identity-top">
+      <span class="hero-studio-eyebrow">Private Yoga &amp; Wellness Studio</span>
+      <a href="tel:{{ brand.phone }}" class="hero-phone-pill" aria-label="Instructor Mobile {{ brand.phone }}">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+        <span>Mobile: <strong>{{ brand.phone }}</strong></span>
+      </a>
+    </div>
+
+    <div class="hero-identity-body">
+      <div class="hero-identity-left">
+        <div class="hero-identity-main">
+          <h2 class="hero-brand-heading">{{ brand.name|upper }}</h2>
+          <p class="hero-brand-tagline">Healthy Body • Peaceful Mind • Happy Life</p>
+          <div class="hero-gold-divider" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M12 3c2.2 3.2 3.3 6.1 3.3 8.8 0 2.1-1.4 3.9-3.3 4.7-1.9-.8-3.3-2.6-3.3-4.7C8.7 9.1 9.8 6.2 12 3zm-6.8 6.4c2.8.8 4.8 2.6 5.6 5.3-2.7.5-5.1-.5-6.4-2.5-.6-.9-.9-1.9-.9-2.9.6 0 1.2 0 1.7.1zm13.6 0c.5-.1 1.1-.1 1.7-.1 0 1-.3 2-.9 2.9-1.3 2-3.7 3-6.4 2.5.8-2.7 2.8-4.5 5.6-5.3zM5.5 17.5c2.1-.6 4.4-.2 6.5 1 2.1-1.2 4.4-1.6 6.5-1-1.5 1.9-3.9 3-6.5 3s-5-.1-6.5-3z"/>
+            </svg>
+            <span></span>
+          </div>
+          <div class="hero-owner-block">
+            <span class="hero-owner-label">Founder &amp; Lead Instructor</span>
+            <h3 class="hero-instructor-name">{{ brand.instructor }}</h3>
+            <p class="hero-instructor-role">{{ brand.qualification }}</p>
+          </div>
+        </div>
+
+        <div class="hero-actions hero-showcase-actions">
+          <a href="{{ url_for('videos.upload_video') }}" class="btn btn-gold hero-btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Upload Video</span>
+          </a>
+          <a href="{{ url_for('links.generate_link') }}" class="btn btn-cream hero-btn-secondary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>Generate Private Link</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-owner-portrait-wrap">
+        <div class="owner-3d-stage" data-tilt-3d="portrait">
+          <span class="owner-3d-glow" aria-hidden="true"></span>
+          <span class="owner-3d-ring-outer" aria-hidden="true"></span>
+          <div class="hero-owner-circle">
+            <img
+              src="{{ url_for('static', filename='assets/images/yoga.jpg') }}"
+              alt="{{ brand.instructor }} — {{ brand.name }}"
+              class="hero-owner-photo"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% macro wellness_wave(wave_a, wave_b, leaf_a, leaf_b) %}
+<svg class="stat-wellness-wave" viewBox="0 0 320 68" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,44 C70,22 145,58 220,34 C265,20 295,28 320,38 L320,68 L0,68 Z" fill="{{ wave_a }}" />
+  <path d="M0,54 C85,36 175,66 250,44 C282,35 305,40 320,46 L320,68 L0,68 Z" fill="{{ wave_b }}" />
+  <g fill="{{ leaf_a }}" opacity="0.58">
+    <path d="M22,56 C22,42 36,34 48,38 C46,50 36,58 22,56 Z" />
+    <path d="M12,62 C6,52 14,42 24,44 C24,54 18,62 12,62 Z" />
+  </g>
+  <g fill="{{ leaf_b }}" opacity="0.5">
+    <path d="M286,58 C274,48 278,34 292,32 C298,42 296,54 286,58 Z" />
+    <path d="M300,62 C294,54 302,44 312,46 C312,55 306,61 300,62 Z" />
+  </g>
+</svg>
+{% endmacro %}
+
+<section class="stats-grid stats-grid-wellness" aria-label="Studio Statistics">
+  <article class="stat-card stat-card-wellness stat-wellness-green" data-tilt-3d="card">
+    <div class="stat-wellness-top">
+      <span class="stat-circle-icon stat-circle-green" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="8 6 19 12 8 18 8 6"/></svg>
+      </span>
+      <span class="stat-wellness-title">Total Videos</span>
+    </div>
+    <div class="stat-wellness-body">
+      <strong class="stat-value stat-wellness-value">{{ stats.total_videos }}</strong>
+      <span class="stat-sub stat-wellness-sub">Private studio library</span>
+    </div>
+    {{ wellness_wave('rgba(167, 219, 179, 0.34)', 'rgba(235, 212, 162, 0.28)', 'rgba(92, 168, 114, 0.45)', 'rgba(205, 172, 102, 0.4)') }}
+  </article>
+
+  <article class="stat-card stat-card-wellness stat-wellness-purple" data-tilt-3d="card">
+    <div class="stat-wellness-top">
+      <span class="stat-circle-icon stat-circle-purple" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      </span>
+      <span class="stat-wellness-title">Total Active Links</span>
+    </div>
+    <div class="stat-wellness-body">
+      <strong class="stat-value stat-wellness-value">{{ stats.active_links }}</strong>
+      <span class="stat-sub stat-wellness-sub">Ready or watching now</span>
+    </div>
+    {{ wellness_wave('rgba(196, 168, 238, 0.28)', 'rgba(167, 212, 198, 0.26)', 'rgba(130, 184, 152, 0.45)', 'rgba(166, 126, 224, 0.4)') }}
+  </article>
+
+  <article class="stat-card stat-card-wellness stat-wellness-blue" data-tilt-3d="card">
+    <div class="stat-wellness-top">
+      <span class="stat-circle-icon stat-circle-blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm0 2c-3.3 0-6 1.7-6 3.8V19h12v-2.2c0-2.1-2.7-3.8-6-3.8Zm7.2-1.2a2.8 2.8 0 1 0-.1-5.6 2.8 2.8 0 0 0 .1 5.6Zm1.3 1.5c-.6 0-1.2.1-1.7.2 1.1.9 1.7 2 1.7 3.3V19H21v-2c0-2-1.7-3.7-3.5-3.7Z"/></svg>
+      </span>
+      <span class="stat-wellness-title">Total Clients</span>
+    </div>
+    <div class="stat-wellness-body">
+      <strong class="stat-value stat-wellness-value">{{ stats.total_clients }}</strong>
+      <span class="stat-sub stat-wellness-sub">Registered recipients</span>
+    </div>
+    {{ wellness_wave('rgba(164, 206, 245, 0.3)', 'rgba(180, 219, 178, 0.28)', 'rgba(115, 176, 224, 0.45)', 'rgba(128, 188, 134, 0.4)') }}
+  </article>
+
+  <article class="stat-card stat-card-wellness stat-wellness-orange" data-tilt-3d="card">
+    <div class="stat-wellness-top">
+      <span class="stat-circle-icon stat-circle-orange" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><path d="M8.5 14.5l2.2 2.2 4.8-4.5"/></svg>
+      </span>
+      <span class="stat-wellness-title">Used Links</span>
+    </div>
+    <div class="stat-wellness-body">
+      <strong class="stat-value stat-wellness-value">{{ stats.used_links }}</strong>
+      <span class="stat-sub stat-wellness-sub">One-time sessions watched</span>
+    </div>
+    {{ wellness_wave('rgba(248, 204, 152, 0.34)', 'rgba(232, 184, 150, 0.24)', 'rgba(226, 158, 92, 0.42)', 'rgba(202, 156, 114, 0.38)') }}
+  </article>
+
+  <article class="stat-card stat-card-wellness stat-wellness-teal" data-tilt-3d="card">
+    <div class="stat-wellness-top">
+      <span class="stat-circle-icon stat-circle-teal" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 21h12"/><path d="M7 3v4.2a5 5 0 0 0 2.5 4.3L12 13l2.5-1.5A5 5 0 0 0 17 7.2V3"/><path d="M7 21v-4.2a5 5 0 0 1 2.5-4.3L12 11l2.5 1.5a5 5 0 0 1 2.5 4.3V21"/></svg>
+      </span>
+      <span class="stat-wellness-title">Expired Links</span>
+    </div>
+    <div class="stat-wellness-body">
+      <strong class="stat-value stat-wellness-value">{{ stats.expired_links }}</strong>
+      <span class="stat-sub stat-wellness-sub">Past access window</span>
+    </div>
+    {{ wellness_wave('rgba(164, 224, 214, 0.34)', 'rgba(202, 222, 174, 0.28)', 'rgba(62, 178, 162, 0.42)', 'rgba(136, 192, 128, 0.4)') }}
+  </article>
+</section>
+
+<section class="section-block">
+  <div class="section-header">
+    <div>
+      <h2>Yoga &amp; Wellness Classes</h2>
+      <p>Select a category to view videos, upload sessions, or share private client links.</p>
+    </div>
+    <a href="{{ url_for('classes.create_class') }}" class="btn btn-outline btn-sm">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Add New Class</span>
+    </a>
+  </div>
+
+  <div class="classes-grid">
+    {% for yc in classes %}
+      <article class="class-card" data-tilt-3d="card">
+        <a href="{{ url_for('classes.class_videos', class_id=yc.id) }}" class="class-card-media">
+          <img src="{{ media_url(yc.thumbnail_path) }}" alt="{{ yc.name }}" loading="lazy" />
+          <span class="class-count-pill">{{ yc.video_count }} video{{ '' if yc.video_count == 1 else 's' }}</span>
+        </a>
+        <div class="class-card-body">
+          <h3><a href="{{ url_for('classes.class_videos', class_id=yc.id) }}">{{ yc.name }}</a></h3>
+          <p>{{ yc.description or 'Curated private yoga and wellness video sessions.' }}</p>
+          <div class="class-card-actions">
+            <a href="{{ url_for('classes.class_videos', class_id=yc.id) }}" class="btn btn-primary btn-sm">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>View Videos</span>
+            </a>
+            <a href="{{ url_for('videos.upload_video', class_id=yc.id) }}" class="btn btn-outline btn-sm">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add Video</span>
+            </a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="dashboard-split">
+  <div class="panel-card panel-card-stretch">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </span>
+        <div>
+          <h3>Recent Videos</h3>
+          <span class="panel-head-sub">Latest studio uploads</span>
+        </div>
+      </div>
+      <a href="{{ url_for('videos.list_videos') }}" class="panel-pill-link">View all &rarr;</a>
+    </div>
+    {% if recent_videos %}
+      <div class="compact-list">
+        {% for vid in recent_videos %}
+          <div class="compact-item">
+            <img src="{{ media_url(vid.thumbnail_path, vid.yoga_class.thumbnail_path) }}" alt="{{ vid.title }}" class="compact-thumb" />
+            <div class="compact-info">
+              <strong>{{ vid.title }}</strong>
+              <span>{{ vid.yoga_class.name }} • {{ vid.formatted_duration }}</span>
+            </div>
+            <a href="{{ url_for('links.generate_link', video_id=vid.id) }}" class="btn btn-gold btn-xs">Share Link</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="panel-empty-state">
+        <div class="panel-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </div>
+        <strong>No videos uploaded yet</strong>
+        <p class="empty-note">Upload your first session to get started.</p>
+        <a href="{{ url_for('videos.upload_video') }}" class="btn btn-outline btn-xs empty-action-btn">+ Upload Video</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="panel-card panel-card-stretch">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon panel-head-icon-gold" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </span>
+        <div>
+          <h3>Recent Client Links</h3>
+          <span class="panel-head-sub">WhatsApp private access status</span>
+        </div>
+      </div>
+      <a href="{{ url_for('links.list_links') }}" class="panel-pill-link">Manage links &rarr;</a>
+    </div>
+    {% if recent_link_cards %}
+      <div class="compact-list">
+        {% for item in recent_link_cards %}
+          {% set link = item.link %}
+          <div class="compact-item compact-item-link">
+            <span class="client-avatar-dot" aria-hidden="true">{{ link.client.name[0]|upper }}</span>
+            <div class="compact-info">
+              <strong>{{ link.client.name }}</strong>
+              <span>{{ link.video.title }}</span>
+              <a
+                href="{{ item.watch_url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="private-watch-hyperlink private-watch-compact-link"
+                title="Open private client page"
+              >{{ item.watch_url }}</a>
+            </div>
+            <div class="compact-actions">
+              <span class="status-pill status-{{ link.effective_status|lower }}">{{ link.effective_status }}</span>
+              <a href="{{ url_for('links.link_detail', link_id=link.id) }}" class="btn btn-outline btn-xs">Open</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="panel-empty-state">
+        <div class="panel-empty-icon panel-empty-icon-gold" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </div>
+        <strong>No private links generated yet.</strong>
+        <p class="empty-note">Links shared with clients on WhatsApp appear here automatically.</p>
+        <a href="{{ url_for('links.generate_link') }}" class="btn btn-outline btn-xs empty-action-btn">+ Generate Link</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="dashboard-split">
+  <div class="panel-card panel-card-stretch">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon panel-head-icon-teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </span>
+        <div>
+          <h3>Recent Activity</h3>
+          <span class="panel-head-sub">Real-time studio audit log</span>
+        </div>
+      </div>
+      <a href="{{ url_for('admin.analytics') }}" class="panel-pill-link">Full analytics &rarr;</a>
+    </div>
+    {% if recent_activity %}
+      <ul class="activity-list">
+        {% for item in recent_activity %}
+          <li class="activity-item-row">
+            <span class="activity-dot activity-dot-{{ item.action_type|lower }}"></span>
+            <div class="activity-body">
+              <p>{{ item.message }}</p>
+              <time>{{ item.created_at|local_dt }}</time>
+            </div>
+            <form action="{{ url_for('admin.delete_activity', log_id=item.id) }}" method="POST" onsubmit="return confirm('Delete this activity record permanently?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="activity-delete-btn" aria-label="Delete activity record" title="Delete">&times;</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="panel-empty-state">
+        <div class="panel-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <strong>No recent activity yet.</strong>
+        <p class="empty-note">Uploads, private links, logins, and studio updates will appear here automatically.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="panel-card panel-card-stretch quick-actions-panel">
+    <div class="panel-head">
+      <div class="panel-head-group">
+        <span class="panel-head-icon panel-head-icon-gold" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </span>
+        <div>
+          <h3>Quick Actions &amp; Studio Info</h3>
+          <span class="panel-head-sub">Shortcuts &amp; direct studio contact</span>
+        </div>
+      </div>
+    </div>
+    <div class="quick-actions-grid">
+      <a href="{{ url_for('videos.upload_video') }}" class="quick-tile">
+        <span class="quick-tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </span>
+        <div class="quick-tile-text">
+          <strong>Upload Video</strong>
+          <span>Add private session</span>
+        </div>
+      </a>
+      <a href="{{ url_for('links.generate_link') }}" class="quick-tile quick-tile-gold">
+        <span class="quick-tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </span>
+        <div class="quick-tile-text">
+          <strong>Generate Client Link</strong>
+          <span>Send on WhatsApp</span>
+        </div>
+      </a>
+      <a href="{{ url_for('classes.create_class') }}" class="quick-tile">
+        <span class="quick-tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        </span>
+        <div class="quick-tile-text">
+          <strong>Add New Class</strong>
+          <span>Create batch category</span>
+        </div>
+      </a>
+      <a href="{{ url_for('admin.settings') }}" class="quick-tile">
+        <span class="quick-tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <div class="quick-tile-text">
+          <strong>Studio Settings</strong>
+          <span>Profile &amp; security</span>
+        </div>
+      </a>
+    </div>
+    <div class="studio-contact-card">
+      <div class="studio-contact-badge" aria-hidden="true">{{ brand.instructor[0]|upper }}</div>
+      <div class="studio-contact-info">
+        <strong>{{ brand.instructor }}</strong>
+        <span>{{ brand.qualification }}</span>
+        <a href="tel:{{ brand.phone }}" class="tel-link-light studio-phone-link" aria-label="Call {{ brand.phone }}">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>WhatsApp / Mobile: <strong>{{ brand.phone }}</strong></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

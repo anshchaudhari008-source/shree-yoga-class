@@ -1,0 +1,106 @@
+{% extends "layouts/client_base.html" %}
+{% block title %}{{ intro.welcome_message }} | {{ intro.brand_name }}{% endblock %}
+
+{% block content %}
+{% if is_preview %}
+  <div class="intro-preview-banner">
+    <span>👁️ Live Preview — This is how clients see your Private Link Introduction Page before watching.</span>
+    <a href="{{ url_for('admin.intro_editor') }}" class="btn btn-cream btn-xs">Back to Editor</a>
+  </div>
+{% endif %}
+
+<section class="intro-card" aria-label="Instructor Introduction">
+  <div class="intro-hero-band">
+    <div class="hero-3d-ambient" aria-hidden="true">
+      <canvas class="ambient-particles-canvas"></canvas>
+      <span class="ambient-orb ambient-orb-1"></span>
+      <span class="ambient-orb ambient-orb-2"></span>
+      <svg class="hero-3d-lotus intro-3d-lotus" viewBox="0 0 200 140" fill="none">
+        <path d="M100 14 C116 44 122 72 100 112 C78 72 84 44 100 14Z" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M100 112 C68 92 50 64 52 34 C76 48 92 74 100 112Z" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M100 112 C132 92 150 64 148 34 C124 48 108 74 100 112Z" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M100 114 C56 108 30 88 20 62 C50 68 78 86 100 114Z" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M100 114 C144 108 170 88 180 62 C150 68 122 86 100 114Z" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+    </div>
+
+    <span class="intro-eyebrow">{{ intro.brand_name }}</span>
+    <h1 class="intro-welcome">{{ intro.welcome_message }}</h1>
+
+    <div class="intro-owner-avatar-wrap">
+      <div class="owner-3d-stage owner-3d-stage-intro" data-tilt-3d="portrait">
+        <span class="owner-3d-glow" aria-hidden="true"></span>
+        <span class="owner-3d-ring-outer" aria-hidden="true"></span>
+        <div class="intro-owner-avatar-ring">
+          <img
+            src="{{ photo_url }}"
+            alt="{{ intro.owner_name }}"
+            class="intro-owner-avatar"
+          />
+        </div>
+      </div>
+    </div>
+
+    <h2 class="intro-owner-name">{{ intro.owner_name }}</h2>
+
+    {% if qualifications %}
+      <ul class="intro-qualifications" aria-label="Instructor Qualifications">
+        {% for qual in qualifications %}
+          <li>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>{{ qual }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <a href="tel:{{ intro.mobile_number }}" class="intro-mobile-pill tel-pill-link" aria-label="Call {{ intro.mobile_number }}">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+      </svg>
+      <span>Contact: <strong>{{ intro.mobile_number }}</strong></span>
+    </a>
+  </div>
+
+  <div class="intro-body">
+    {% if intro.about_me %}
+      <div class="intro-about-block">
+        <h3>About Your Instructor</h3>
+        <p>{{ intro.about_me }}</p>
+      </div>
+    {% endif %}
+
+    {% if intro.description %}
+      <div class="intro-description-block">
+        <p>{{ intro.description }}</p>
+      </div>
+    {% endif %}
+
+    <div class="intro-session-summary">
+      <span class="watch-class-pill">{{ yoga_class.name }}</span>
+      <strong class="intro-session-title">{{ video.title }}</strong>
+      {% if link and link.access_type == 'ONE_TIME' %}
+        <span class="intro-access-note">🔒 Personal One-Time Session — Begins only when you tap below</span>
+      {% elif link %}
+        <span class="intro-access-note">🔒 Personal Private Session — Valid until {{ link.expires_at.strftime('%d %b %Y') }}</span>
+      {% else %}
+        <span class="intro-access-note">🔒 Preview of your personal private session card</span>
+      {% endif %}
+    </div>
+
+    <div class="intro-cta-wrap">
+      {% if is_preview %}
+        <button type="button" class="btn btn-gold intro-watch-btn btn-3d-watch" onclick="alert('In a real client link, clicking this opens the assigned private video player.');">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>{{ intro.button_text }}</span>
+        </button>
+      {% else %}
+        <a href="{{ watch_play_url }}" class="btn btn-gold intro-watch-btn btn-3d-watch">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>{{ intro.button_text }}</span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Manage Videos{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head-group">
+    <span class="page-head-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    </span>
+    <div>
+      <span class="page-head-eyebrow">Private Video Library</span>
+      <h2>Manage Videos</h2>
+      <p>Filter, search, preview, edit, or generate one-time client links for your studio sessions.</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <span class="page-count-pill">{{ videos|length }} video{{ '' if videos|length == 1 else 's' }}</span>
+    <a href="{{ url_for('videos.upload_video') }}" class="btn btn-gold">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span>Upload Video</span>
+    </a>
+  </div>
+</div>
+
+<section class="panel-card filter-bar-card">
+  <form method="GET" action="{{ url_for('videos.list_videos') }}" class="filter-form">
+    <div class="filter-section-block">
+      <span class="filter-bar-label">Filter by Class</span>
+      <div class="filter-pills">
+        <a href="{{ url_for('videos.list_videos', class_id='all', q=search, sort=sort_by) }}" class="filter-pill {% if not selected_class_id %}active{% endif %}">All Classes</a>
+        {% for yc in classes %}
+          <a href="{{ url_for('videos.list_videos', class_id=yc.id, q=search, sort=sort_by) }}" class="filter-pill {% if selected_class_id == yc.id %}active{% endif %}">{{ yc.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="filter-inputs">
+      <input type="hidden" name="class_id" value="{{ class_filter }}" />
+      <div class="filter-search-wrap">
+        <svg class="filter-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" name="q" value="{{ search }}" placeholder="Search by video title..." aria-label="Search by video title" />
+      </div>
+      <select name="sort" aria-label="Sort videos">
+        <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+        <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest First</option>
+        <option value="most_used" {% if sort_by == 'most_used' %}selected{% endif %}>Most Shared</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
+    </div>
+  </form>
+</section>
+
+{% if videos %}
+  <div class="responsive-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Video</th>
+          <th>Class</th>
+          <th>Duration</th>
+          <th>Uploaded</th>
+          <th>Status</th>
+          <th>Links</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vid in videos %}
+          <tr>
+            <td data-label="Video">
+              <div class="table-video-cell">
+                <img src="{{ media_url(vid.thumbnail_path, vid.yoga_class.thumbnail_path) }}" alt="{{ vid.title }}" class="table-thumb" />
+                <div>
+                  <strong>{{ vid.title }}</strong>
+                  {% if vid.is_sample %}<span class="badge badge-gold">Sample</span>{% endif %}
+                </div>
+              </div>
+            </td>
+            <td data-label="Class">{{ vid.yoga_class.name }}</td>
+            <td data-label="Duration">{{ vid.formatted_duration }}</td>
+            <td data-label="Uploaded">{{ vid.created_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Status">
+              <span class="badge badge-{{ 'active' if vid.status == 'active' else 'muted' }}">{{ vid.status|title }}</span>
+            </td>
+            <td data-label="Links">{{ vid.link_count }}</td>
+            <td data-label="Actions">
+              <div class="action-group">
+                <a href="{{ url_for('videos.preview_video', video_id=vid.id) }}" class="btn btn-outline btn-xs">Preview</a>
+                <a href="{{ url_for('videos.edit_video', video_id=vid.id) }}" class="btn btn-outline btn-xs">Edit</a>
+                <a href="{{ url_for('links.generate_link', video_id=vid.id) }}" class="btn btn-gold btn-xs">Generate Link</a>
+                <form action="{{ url_for('videos.delete_video', video_id=vid.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this video and its related records?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state-card empty-state-wellness">
+    <div class="empty-state-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    </div>
+    {% if not search and not selected_class_id %}
+      <h3>No videos yet</h3>
+      <p>Upload your first private yoga session to build your studio library.</p>
+    {% else %}
+      <h3>No matching videos found</h3>
+      <p>Try clearing your search filter or upload a new private yoga video.</p>
+    {% endif %}
+    <div class="empty-state-actions">
+      <a href="{{ url_for('videos.upload_video', class_id=selected_class_id or None) }}" class="btn btn-gold">+ Upload Video</a>
+      {% if search or selected_class_id %}
+        <a href="{{ url_for('videos.list_videos') }}" class="btn btn-outline">Reset Filters</a>
+      {% endif %}
+    </div>
+    <div class="empty-guide-steps" aria-label="Studio Workflow">
+      <div class="empty-guide-step">
+        <span class="empty-step-num">1</span>
+        <div>
+          <strong>Select Class</strong>
+          <span>Choose Yoga, Face Yoga, or Meditation</span>
+        </div>
+      </div>
+      <div class="empty-guide-step">
+        <span class="empty-step-num">2</span>
+        <div>
+          <strong>Upload Privately</strong>
+          <span>Stored securely outside public folders</span>
+        </div>
+      </div>
+      <div class="empty-guide-step">
+        <span class="empty-step-num">3</span>
+        <div>
+          <strong>Share Client Link</strong>
+          <span>One-time WhatsApp access with expiry</span>
+        </div>
+      </div>
+    </div>
+    <svg class="empty-state-wave" viewBox="0 0 600 44" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,26 C150,4 320,44 470,18 C525,8 565,16 600,24 L600,44 L0,44 Z" fill="rgba(167, 219, 179, 0.24)" />
+      <path d="M0,34 C190,18 370,46 530,24 C565,19 585,24 600,30 L600,44 L0,44 Z" fill="rgba(223, 192, 115, 0.18)" />
+    </svg>
+  </div>
+{% endif %}
+{% endblock %}

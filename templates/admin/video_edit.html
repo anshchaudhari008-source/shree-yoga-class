@@ -1,0 +1,62 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Edit Video{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Edit Video Details</h2>
+    <p>Update title, class category, thumbnail, or availability status.</p>
+  </div>
+  <a href="{{ url_for('classes.class_videos', class_id=video.class_id) }}" class="btn btn-outline">Back to Class</a>
+</div>
+
+<section class="panel-card form-panel">
+  <form method="POST" enctype="multipart/form-data" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <div class="form-group">
+      <label for="class_id">Class *</label>
+      <select id="class_id" name="class_id" required>
+        {% for yc in classes %}
+          <option value="{{ yc.id }}" {% if video.class_id == yc.id %}selected{% endif %}>{{ yc.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="title">Video Title *</label>
+      <input type="text" id="title" name="title" value="{{ video.title }}" required />
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3">{{ video.description or '' }}</textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="duration_seconds">Duration (seconds)</label>
+        <input type="number" id="duration_seconds" name="duration_seconds" min="1" value="{{ video.duration_seconds or '' }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="active" {% if video.status == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if video.status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="thumbnail">Replace Thumbnail (Optional)</label>
+      <input type="file" id="thumbnail" name="thumbnail" accept="image/png,image/jpeg,image/webp" />
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Video Changes</button>
+      <a href="{{ url_for('classes.class_videos', class_id=video.class_id) }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

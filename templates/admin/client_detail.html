@@ -1,0 +1,118 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}{{ client.name }} — Client Profile{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ url_for('clients.list_clients') }}" class="breadcrumb-link">&larr; All Saved Clients</a>
+    <h2>{{ client.name }}</h2>
+    <p>
+      <a href="tel:{{ client.phone }}" class="tel-link" aria-label="Call {{ client.phone }}">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>{{ client.phone }}</span>
+      </a>
+      {% if client.external_client_id %} • ID: {{ client.external_client_id }}{% endif %}
+    </p>
+  </div>
+  <div class="page-head-actions">
+    <a href="{{ url_for('links.generate_link', client_id=client.id) }}" class="btn btn-gold">+ Generate New Video Link</a>
+  </div>
+</div>
+
+<div class="dashboard-split">
+  <section class="panel-card">
+    <div class="panel-head">
+      <h3>Edit Client Details</h3>
+    </div>
+
+    <form method="POST" action="{{ url_for('clients.edit_client', client_id=client.id) }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group">
+        <label for="edit_client_name">Client Name *</label>
+        <input type="text" id="edit_client_name" name="name" value="{{ client.name }}" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_client_phone">Mobile Number *</label>
+        <input type="tel" id="edit_client_phone" name="phone" value="{{ client.phone }}" required />
+      </div>
+      <div class="form-group">
+        <label for="edit_client_ext_id">Optional Client ID</label>
+        <input type="text" id="edit_client_ext_id" name="external_client_id" value="{{ client.external_client_id or '' }}" />
+      </div>
+      <div class="form-group">
+        <label for="edit_client_notes">Notes</label>
+        <textarea id="edit_client_notes" name="notes" rows="3" placeholder="Class preferences, batch notes, etc.">{{ client.notes or '' }}</textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+
+    <hr class="section-divider" />
+    <form
+      action="{{ url_for('clients.delete_client', client_id=client.id) }}"
+      method="POST"
+      onsubmit="return confirm('Are you sure you want to permanently delete {{ client.name }} and all their private link history? Uploaded videos will remain stored.');"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-danger-outline btn-sm">Delete Client Permanently</button>
+    </form>
+  </section>
+
+  <section class="panel-card">
+    <div class="panel-head">
+      <h3>Previous Private Links &amp; Video History ({{ link_history|length }})</h3>
+    </div>
+    {% if link_history %}
+      <div class="responsive-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Video</th>
+              <th>Private Link</th>
+              <th>Status</th>
+              <th>Created / Expires</th>
+              <th>Progress</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in link_history %}
+              {% set link = item.link %}
+              {% set st = link.effective_status %}
+              <tr>
+                <td data-label="Video">
+                  <strong>{{ link.video.title }}</strong>
+                  <div class="cell-sub">{{ link.video.yoga_class.name }}</div>
+                </td>
+                <td data-label="Private Link" class="private-link-cell">
+                  <a href="{{ item.watch_url }}" target="_blank" rel="noopener noreferrer" class="private-watch-hyperlink">
+                    {{ item.watch_url }}
+                  </a>
+                </td>
+                <td data-label="Status">
+                  <span class="status-pill status-{{ st|lower }}">{{ st }}</span>
+                </td>
+                <td data-label="Created / Expires">
+                  <div>{{ link.created_at.strftime('%d %b %Y') }}</div>
+                  <div class="cell-sub">Exp: {{ link.expires_at.strftime('%d %b %Y') }}</div>
+                </td>
+                <td data-label="Progress">{{ '%.0f'|format(link.max_progress_pct) }}%</td>
+                <td data-label="Actions">
+                  <a href="{{ url_for('links.link_detail', link_id=link.id) }}" class="btn btn-outline btn-xs">Details</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="panel-empty-state">
+        <strong>No private links generated for {{ client.name }} yet</strong>
+        <p class="empty-note">Click "+ Generate New Video Link" to send a private session to {{ client.name }}.</p>
+        <a href="{{ url_for('links.generate_link', client_id=client.id) }}" class="btn btn-gold btn-xs empty-action-btn">+ Generate New Video Link</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

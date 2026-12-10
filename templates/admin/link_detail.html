@@ -1,0 +1,144 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Link Details — {{ link.client.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ url_for('links.list_links') }}" class="breadcrumb-link">&larr; All Client Links</a>
+    <h2>Private Link for {{ link.client.name }}</h2>
+    <p>{{ link.video.yoga_class.name }} • {{ link.video.title }}</p>
+  </div>
+  <span class="status-pill status-{{ link.effective_status|lower }} status-lg">
+    {% set st = link.effective_status %}
+    {% if st == 'ACTIVE' %}🟢 Active
+    {% elif st == 'WATCHING' %}🟡 Watching
+    {% elif st == 'COMPLETED' %}🔵 Completed
+    {% elif st == 'EXPIRED' %}🔴 Expired
+    {% else %}⚫ Revoked{% endif %}
+  </span>
+</div>
+
+<div class="dashboard-split">
+  <section class="panel-card">
+    <div class="panel-head">
+      <h3>Private Access URL &amp; WhatsApp Sharing</h3>
+    </div>
+
+    <div class="copy-box copy-box-link">
+      <a
+        id="privateWatchUrl"
+        href="{{ watch_url }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="private-watch-hyperlink private-watch-box-link"
+        aria-label="Private watch URL"
+      >{{ watch_url }}</a>
+      <button type="button" class="btn btn-primary btn-sm copy-link-btn" data-copy-target="privateWatchUrl">Copy Link</button>
+    </div>
+
+    <div class="form-group mt-md">
+      <label for="whatsappMessageBox">Editable WhatsApp Message</label>
+      <textarea id="whatsappMessageBox" rows="8" data-phone="{{ link.client.phone }}">{{ whatsapp_message }}</textarea>
+    </div>
+
+    <div class="form-group mt-md">
+      <span class="preview-field-label">Shared Message Preview (Clickable Link)</span>
+      {% set msg_parts = whatsapp_message.split(watch_url, 1) %}
+      <div id="whatsappPreviewBox" class="shared-message-preview" data-watch-url="{{ watch_url }}">
+        {{- msg_parts[0] -}}
+        {%- if msg_parts|length > 1 -%}
+          <a href="{{ watch_url }}" target="_blank" rel="noopener noreferrer" class="private-watch-hyperlink">{{ watch_url }}</a>
+          {{- msg_parts[1] -}}
+        {%- endif -%}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a id="sendWhatsappBtn" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+        Send on WhatsApp
+      </a>
+      <button type="button" class="btn btn-outline copy-link-btn" data-copy-target="whatsappMessageBox">Copy Message</button>
+    </div>
+  </section>
+
+  <section class="panel-card">
+    <div class="panel-head">
+      <h3>Client &amp; Viewing Telemetry</h3>
+    </div>
+
+    <dl class="detail-list">
+      <div><dt>Client Name</dt><dd>{{ link.client.name }}</dd></div>
+      <div><dt>Phone</dt><dd>{{ link.client.phone }}</dd></div>
+      {% if link.client.external_client_id %}
+        <div><dt>Client ID</dt><dd>{{ link.client.external_client_id }}</dd></div>
+      {% endif %}
+      <div><dt>Class</dt><dd>{{ link.video.yoga_class.name }}</dd></div>
+      <div><dt>Video</dt><dd>{{ link.video.title }}</dd></div>
+      <div><dt>Access Mode</dt><dd>{{ 'One-Time Watch' if link.access_type == 'ONE_TIME' else 'Multi-Watch Until Expiry' }}</dd></div>
+      <div><dt>Created</dt><dd>{{ link.created_at.strftime('%d %b %Y, %I:%M %p') }}</dd></div>
+      <div><dt>Expires</dt><dd>{{ link.expires_at.strftime('%d %b %Y, %I:%M %p') }}</dd></div>
+      <div><dt>First Opened</dt><dd>{{ link.first_opened_at.strftime('%d %b %Y, %I:%M %p') if link.first_opened_at else 'Not opened yet' }}</dd></div>
+      <div><dt>Completed At</dt><dd>{{ link.completed_at.strftime('%d %b %Y, %I:%M %p') if link.completed_at else '—' }}</dd></div>
+      <div><dt>Watch Progress</dt><dd>{{ '%.1f'|format(link.max_progress_pct) }}% (Threshold: {{ link.completion_threshold }}%)</dd></div>
+      <div><dt>Reset Count</dt><dd>{{ link.reset_count }}</dd></div>
+    </dl>
+
+    <div class="form-actions mt-md">
+      {% if link.effective_status in ['ACTIVE', 'WATCHING'] %}
+        <form action="{{ url_for('links.revoke_link', link_id=link.id) }}" method="POST" onsubmit="return confirm('Revoke this private video link?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-danger-outline">Revoke Link</button>
+        </form>
+      {% endif %}
+
+      <form action="{{ url_for('links.reset_link', link_id=link.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to reset this private video access?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-gold">Reset Access (Reissue New Link)</button>
+      </form>
+
+      <form action="{{ url_for('links.delete_link', link_id=link.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this private link record and its watch history?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-danger-outline">Delete Link Record</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<section class="panel-card mt-md">
+  <div class="panel-head">
+    <h3>Watch &amp; Access History</h3>
+  </div>
+  {% if sessions %}
+    <div class="responsive-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Opened At</th>
+            <th>Last Activity</th>
+            <th>Ended At</th>
+            <th>Progress</th>
+            <th>Session State</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ws in sessions %}
+            <tr>
+              <td data-label="Opened At">{{ ws.started_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+              <td data-label="Last Activity">{{ ws.last_heartbeat_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+              <td data-label="Ended At">{{ ws.ended_at.strftime('%d %b %Y, %I:%M %p') if ws.ended_at else '—' }}</td>
+              <td data-label="Progress">{{ '%.1f'|format(ws.progress_pct) }}%</td>
+              <td data-label="Session State">
+                <span class="badge badge-{{ 'active' if ws.is_active else 'muted' }}">
+                  {{ 'Active Session' if ws.is_active else 'Recorded' }}
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty-note">This private link has not been opened by the client yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

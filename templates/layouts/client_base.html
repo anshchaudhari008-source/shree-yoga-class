@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% block title %}{{ brand.name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="{{ media_url(brand.logo, 'images/logo.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v=asset_v) }}" />
+</head>
+<body class="client-body">
+  <div class="client-ambient-bg" aria-hidden="true">
+    <span class="client-ambient-orb client-orb-1"></span>
+    <span class="client-ambient-orb client-orb-2"></span>
+  </div>
+  <div class="client-shell">
+    <header class="client-header">
+      <div class="client-brand">
+        <img src="{{ media_url(brand.logo, 'images/logo.png') }}" alt="{{ intro.brand_name if intro else brand.name }}" class="client-logo" />
+        <div>
+          <div class="client-brand-name">{{ intro.brand_name if intro else brand.name }}</div>
+          <div class="client-brand-sub">{{ intro.owner_name if intro else brand.instructor }}</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="client-main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="client-footer">
+      <p>{{ intro.brand_name if intro else brand.name }} • {{ intro.owner_name if intro else brand.instructor }}</p>
+      <p>
+        {{ brand.qualification }} •
+        <a href="tel:{{ intro.mobile_number if intro else brand.phone }}" class="tel-link-light footer-phone-link" aria-label="Call {{ intro.mobile_number if intro else brand.phone }}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Contact: {{ intro.mobile_number if intro else brand.phone }}</span>
+        </a>
+      </p>
+      <p class="footer-tagline">Stay Healthy... Stay Happy...</p>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/motion3d.js', v=asset_v) }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,175 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Client Links{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head-group">
+    <span class="page-head-icon page-head-icon-gold" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </span>
+    <div>
+      <span class="page-head-eyebrow">Private Access Management</span>
+      <h2>Client Links</h2>
+      <p>Track private access status, send via WhatsApp, revoke links, or reset/reissue access.</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <span class="page-count-pill">{{ link_cards|length }} link{{ '' if link_cards|length == 1 else 's' }}</span>
+    <a href="{{ url_for('links.generate_link') }}" class="btn btn-gold">+ Generate Private Link</a>
+  </div>
+</div>
+
+<section class="panel-card filter-bar-card">
+  <form method="GET" action="{{ url_for('links.list_links') }}" class="filter-form">
+    <div class="filter-section-block">
+      <span class="filter-bar-label">Filter by Status</span>
+      <div class="filter-pills">
+        {% for st in ['ALL', 'ACTIVE', 'WATCHING', 'COMPLETED', 'EXPIRED', 'REVOKED'] %}
+          <a href="{{ url_for('links.list_links', status=st, q=search) }}" class="filter-pill {% if status_filter == st %}active{% endif %}">
+            {% if st != 'ALL' %}<span class="pill-dot pill-dot-{{ st|lower }}" aria-hidden="true"></span>{% endif %}
+            <span>{{ 'All Links' if st == 'ALL' else st|title }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="filter-inputs">
+      <input type="hidden" name="status" value="{{ status_filter }}" />
+      <div class="filter-search-wrap">
+        <svg class="filter-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" name="q" value="{{ search }}" placeholder="Search client, phone, or video..." aria-label="Search client links" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Search</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+{% if link_cards %}
+  <div class="responsive-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Client Name</th>
+          <th>Phone</th>
+          <th>Class</th>
+          <th>Video</th>
+          <th>Private Link</th>
+          <th>Created</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in link_cards %}
+          {% set link = item.link %}
+          {% set st = link.effective_status %}
+          <tr>
+            <td data-label="Client Name">
+              <strong>{{ link.client.name }}</strong>
+              {% if link.client.external_client_id %}
+                <div class="cell-sub">ID: {{ link.client.external_client_id }}</div>
+              {% endif %}
+            </td>
+            <td data-label="Phone">
+              <a href="tel:{{ link.client.phone }}" class="tel-link" aria-label="Call {{ link.client.phone }}">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>{{ link.client.phone }}</span>
+              </a>
+            </td>
+            <td data-label="Class">{{ link.video.yoga_class.name }}</td>
+            <td data-label="Video">{{ link.video.title }}</td>
+            <td data-label="Private Link" class="private-link-cell">
+              <a
+                href="{{ item.watch_url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="private-watch-hyperlink"
+                title="Open private client link"
+              >{{ item.watch_url }}</a>
+            </td>
+            <td data-label="Created">{{ link.created_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Expires">{{ link.expires_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Status">
+              <span class="status-pill status-{{ st|lower }}">
+                {% if st == 'ACTIVE' %}🟢 Active
+                {% elif st == 'WATCHING' %}🟡 Watching
+                {% elif st == 'COMPLETED' %}🔵 Completed
+                {% elif st == 'EXPIRED' %}🔴 Expired
+                {% else %}⚫ Revoked{% endif %}
+              </span>
+            </td>
+            <td data-label="Actions">
+              <div class="action-group">
+                <button type="button" class="btn btn-outline btn-xs copy-link-btn" data-copy-text="{{ item.watch_url }}">Copy Link</button>
+                <a href="{{ item.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-xs">WhatsApp</a>
+                <a href="{{ url_for('links.link_detail', link_id=link.id) }}" class="btn btn-outline btn-xs">View</a>
+                {% if st in ['ACTIVE', 'WATCHING'] %}
+                  <form action="{{ url_for('links.revoke_link', link_id=link.id) }}" method="POST" onsubmit="return confirm('Revoke private link for {{ link.client.name }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-danger-outline btn-xs">Revoke</button>
+                  </form>
+                {% endif %}
+                <form action="{{ url_for('links.reset_link', link_id=link.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to reset this private video access?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-gold btn-xs">Reset Access</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state-card empty-state-wellness">
+    <div class="empty-state-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </div>
+    {% if status_filter == 'ALL' and not search %}
+      <h3>No private links yet</h3>
+      <p>Generate a personal one-time watch link after uploading your first yoga video.</p>
+    {% else %}
+      <h3>No client links match this filter</h3>
+      <p>Clear your filter or generate a new private link to send to a client on WhatsApp.</p>
+    {% endif %}
+    <div class="empty-state-actions">
+      <a href="{{ url_for('links.generate_link') }}" class="btn btn-gold">+ Generate Private Link</a>
+      {% if status_filter != 'ALL' or search %}
+        <a href="{{ url_for('links.list_links') }}" class="btn btn-outline">Reset Filters</a>
+      {% else %}
+        <a href="{{ url_for('videos.upload_video') }}" class="btn btn-outline">+ Upload Video</a>
+      {% endif %}
+    </div>
+    <div class="empty-guide-steps" aria-label="Client Link Lifecycle">
+      <div class="empty-guide-step">
+        <span class="empty-step-num">1</span>
+        <div>
+          <strong>Generate Link</strong>
+          <span>Assign client name, phone &amp; expiry</span>
+        </div>
+      </div>
+      <div class="empty-guide-step">
+        <span class="empty-step-num">2</span>
+        <div>
+          <strong>Send on WhatsApp</strong>
+          <span>Share directly with custom greeting</span>
+        </div>
+      </div>
+      <div class="empty-guide-step">
+        <span class="empty-step-num">3</span>
+        <div>
+          <strong>Track Access Status</strong>
+          <span>Monitor Active, Watching, or Completed</span>
+        </div>
+      </div>
+    </div>
+    <svg class="empty-state-wave" viewBox="0 0 600 44" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,26 C150,4 320,44 470,18 C525,8 565,16 600,24 L600,44 L0,44 Z" fill="rgba(167, 219, 179, 0.24)" />
+      <path d="M0,34 C190,18 370,46 530,24 C565,19 585,24 600,30 L600,44 L0,44 Z" fill="rgba(223, 192, 115, 0.18)" />
+    </svg>
+  </div>
+{% endif %}
+{% endblock %}

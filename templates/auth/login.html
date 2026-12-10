@@ -1,0 +1,64 @@
+{% extends "layouts/client_base.html" %}
+{% block title %}Admin Login | {{ brand.name }}{% endblock %}
+
+{% block content %}
+<div class="auth-card-wrap">
+  <section class="auth-card">
+    <div class="auth-card-head">
+      <span class="auth-wellness-pill">Private Wellness Portal</span>
+      <img src="{{ media_url(brand.logo, 'images/logo.png') }}" alt="{{ brand.name }}" class="auth-logo" />
+      <h1>Instructor Sign In</h1>
+      <p>{{ brand.name }} Private Admin Portal</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% if request.args.get('next') %}
+        <input type="hidden" name="next" value="{{ request.args.get('next') }}" />
+      {% endif %}
+
+      <div class="form-group">
+        <label for="identifier">Username or Email</label>
+        <input
+          type="text"
+          id="identifier"
+          name="identifier"
+          value="{{ identifier or '' }}"
+          autocomplete="username"
+          required
+          autofocus
+          placeholder="Enter admin username or email"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          autocomplete="current-password"
+          required
+          placeholder="Enter your password"
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
+    </form>
+
+    <div class="auth-card-note">
+      <span>Protected administrator workspace for {{ brand.instructor }}.</span>
+    </div>
+  </section>
+</div>
+{% endblock %}

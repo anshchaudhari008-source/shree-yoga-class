@@ -1,0 +1,135 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Upload Video{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head-group">
+    <span class="page-head-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </span>
+    <div>
+      <span class="page-head-eyebrow">Private Studio Upload</span>
+      <h2>Upload Private Video</h2>
+      <p>Videos are stored privately and never exposed via public URLs.</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <a href="{{ url_for('videos.list_videos') }}" class="btn btn-outline">Video Library</a>
+  </div>
+</div>
+
+<div class="workspace-split-grid">
+<section class="panel-card">
+  <div class="storage-notice">
+    {% if storage_provider == 'cloudflare_stream' and cloudflare_ready %}
+      <span class="badge badge-active">Cloudflare Stream Active</span>
+      <span>Uploads are secured with Cloudflare Stream private signed playback.</span>
+    {% else %}
+      <span class="badge badge-gold">Local Private Storage Mode</span>
+      <span>Videos are stored outside public static folders and served only via short-lived signed tokens.</span>
+    {% endif %}
+  </div>
+
+  <form id="videoUploadForm" method="POST" action="{{ url_for('videos.upload_video') }}" enctype="multipart/form-data" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input type="hidden" id="duration_seconds" name="duration_seconds" value="" />
+
+    <div class="form-group">
+      <label for="class_id">Class *</label>
+      <select id="class_id" name="class_id" required>
+        <option value="">-- Select a Yoga Class --</option>
+        {% for yc in classes %}
+          <option value="{{ yc.id }}" {% if preselect_class_id == yc.id %}selected{% endif %}>{{ yc.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="title">Video Title *</label>
+      <input type="text" id="title" name="title" required placeholder="e.g., Morning Face Yoga Glow Routine" />
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description (Optional)</label>
+      <textarea id="description" name="description" rows="3" placeholder="Helpful notes or guidance for this session"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="video">Video File *</label>
+      <div class="upload-dropzone" id="videoDropzone">
+        <div class="upload-dropzone-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <strong class="upload-dropzone-title">Drag &amp; drop your video file here, or click to browse</strong>
+        <span class="upload-dropzone-sub">MP4, WebM, MOV, or M4V up to {{ config.MAX_VIDEO_UPLOAD_MB }} MB — stored securely with signed playback</span>
+        <span id="selectedVideoInfo" class="upload-selected-file hidden"></span>
+        <input type="file" id="video" name="video" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" required class="upload-file-input" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="thumbnail">Thumbnail Image (Optional)</label>
+      <input type="file" id="thumbnail" name="thumbnail" accept="image/png,image/jpeg,image/webp" />
+      <small class="field-help">PNG, JPG, or WebP up to {{ config.MAX_THUMBNAIL_UPLOAD_MB }} MB. Uses class image if left blank.</small>
+    </div>
+
+    <div id="uploadProgressWrap" class="upload-progress-wrap hidden" aria-live="polite">
+      <div class="upload-progress-head">
+        <span id="uploadProgressLabel">Uploading video...</span>
+        <strong id="uploadProgressPct">0%</strong>
+      </div>
+      <div class="progress-track">
+        <div id="uploadProgressBar" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div id="uploadErrorBox" class="flash flash-error hidden"></div>
+
+    <div class="form-actions">
+      <button type="submit" id="uploadSubmitBtn" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Upload Video</span>
+      </button>
+      <a href="{{ url_for('videos.list_videos') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</section>
+
+<aside class="panel-card workspace-side-panel">
+  <div class="panel-head">
+    <div class="panel-head-group">
+      <span class="panel-head-icon panel-head-icon-teal" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      <div>
+        <h3>Upload &amp; Privacy Guidelines</h3>
+        <span class="panel-head-sub">Protected delivery standards</span>
+      </div>
+    </div>
+  </div>
+  <div class="guide-list">
+    <div class="guide-list-item">
+      <span class="empty-step-num">1</span>
+      <div>
+        <strong>Supported Formats</strong>
+        <span>MP4, WebM, MOV, or M4V up to {{ config.MAX_VIDEO_UPLOAD_MB }} MB per video.</span>
+      </div>
+    </div>
+    <div class="guide-list-item">
+      <span class="empty-step-num">2</span>
+      <div>
+        <strong>Private Token Streaming</strong>
+        <span>Video files remain outside public folders and stream only through signed expiring links.</span>
+      </div>
+    </div>
+    <div class="guide-list-item">
+      <span class="empty-step-num">3</span>
+      <div>
+        <strong>Permanent Retention</strong>
+        <span>Uploaded videos stay permanently in your library until you manually delete them.</span>
+      </div>
+    </div>
+  </div>
+</aside>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Preview: {{ video.title }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ url_for('classes.class_videos', class_id=video.class_id) }}" class="breadcrumb-link">&larr; {{ video.yoga_class.name }}</a>
+    <h2>{{ video.title }}</h2>
+    <p>Administrator private preview • Does not affect client links.</p>
+  </div>
+  <a href="{{ url_for('links.generate_link', video_id=video.id) }}" class="btn btn-gold">Generate Private Link</a>
+</div>
+
+<section class="panel-card">
+  <div class="player-frame-wrap">
+    {% if playback.kind == 'cloudflare_iframe' %}
+      <iframe
+        src="{{ playback.iframe_url }}"
+        class="video-player-frame"
+        allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    {% else %}
+      <video
+        controls
+        controlsList="nodownload"
+        playsinline
+        preload="metadata"
+        class="video-player-element"
+        poster="{{ media_url(video.thumbnail_path, video.yoga_class.thumbnail_path) }}"
+      >
+        <source src="{{ playback.stream_url }}" type="{{ playback.mime_type }}" />
+        Your browser does not support HTML5 video playback.
+      </video>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
