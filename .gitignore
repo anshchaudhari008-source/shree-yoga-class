@@ -1,0 +1,33 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Database & Local Private Uploads
+instance/
+*.db
+*.sqlite
+*.sqlite3
+uploads/videos/*
+!uploads/videos/.gitkeep
+uploads/thumbnails/*
+!uploads/thumbnails/.gitkeep
+uploads/intro/*
+!uploads/intro/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
