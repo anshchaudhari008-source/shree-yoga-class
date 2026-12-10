@@ -10,4 +10,5 @@ PyJWT[crypto]==2.10.1
 requests==2.32.3
 psycopg[binary]==3.2.4
 gunicorn==23.0.0
+boto3==1.37.38
 pytest==8.3.4

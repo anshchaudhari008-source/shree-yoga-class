@@ -116,6 +116,14 @@ class BaseConfig:
         "SUPABASE_STORAGE_BUCKET", "shree-yoga-media"
     ).strip()
 
+    # Cloudflare R2 Private Storage (10 GB free, supports 100-500 MB+ videos, zero egress fees)
+    R2_ACCOUNT_ID = (
+        os.environ.get("R2_ACCOUNT_ID") or os.environ.get("CLOUDFLARE_ACCOUNT_ID") or ""
+    ).strip()
+    R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
+    R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip()
+    R2_BUCKET_NAME = os.environ.get("R2_BUCKET_NAME", "shree-yoga-media").strip()
+
     # One-time watch policy
     DEFAULT_LINK_EXPIRY_DAYS = int(os.environ.get("DEFAULT_LINK_EXPIRY_DAYS", "7"))
     DEFAULT_COMPLETION_PERCENTAGE = int(
