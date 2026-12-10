@@ -1,0 +1,57 @@
+# Render Blueprint for Shree Yoga Class
+# Note: Persistent Disk storage for uploaded videos requires a paid Web Service plan (e.g. starter)
+# and a paid PostgreSQL database (basic-256mb) so data is never lost or expired.
+
+databases:
+  - name: shree-yoga-db
+    databaseName: shree_yoga_class
+    user: shree_yoga
+    postgresMajorVersion: "16"
+    plan: basic-256mb
+    diskSizeGB: 5
+
+services:
+  - type: web
+    name: shree-yoga-class
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --preload -w 2 --threads 4 --timeout 180 -b 0.0.0.0:$PORT app:app
+    healthCheckPath: /login
+    disk:
+      name: shree-yoga-uploads
+      mountPath: /opt/render/project/src/uploads
+      sizeGB: 10
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shree-yoga-db
+          property: connectionString
+      - key: UPLOAD_ROOT_DIR
+        value: /opt/render/project/src/uploads
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SEED_SAMPLE_DATA
+        value: "false"
+      - key: ADMIN_USERNAME
+        value: bhagyashree
+      - key: ADMIN_EMAIL
+        value: shreeyogaclass@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SITE_NAME
+        value: Shree Yoga Class
+      - key: INSTRUCTOR_NAME
+        value: Bhagyashree Nirmala Rajaram Gunjal
+      - key: INSTRUCTOR_QUALIFICATION
+        value: Yoga Instructor, Power Yoga Instructor & Face Yoga Instructor
+      - key: CONTACT_PHONE
+        value: "7977239767"
+      - key: VIDEO_STORAGE_PROVIDER
+        value: local
