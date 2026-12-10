@@ -1,0 +1,310 @@
+"""Private video & thumbnail storage service (Local Dev + Cloudflare Stream Prod)."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import mimetypes
+import secrets
+import time
+from pathlib import Path
+from typing import Any
+
+import jwt
+import requests
+from flask import current_app, url_for
+from werkzeug.datastructures import FileStorage
+from werkzeug.utils import secure_filename
+
+VIDEO_MIME_BY_EXT = {
+    "mp4": "video/mp4",
+    "m4v": "video/mp4",
+    "mov": "video/quicktime",
+    "webm": "video/webm",
+}
+
+IMAGE_SIGNATURES = (
+    b"\x89PNG\r\n\x1a\n",
+    b"\xff\xd8\xff",
+    b"RIFF",
+)
+
+
+class StorageValidationError(ValueError):
+    """Raised when an uploaded video or thumbnail fails validation."""
+
+
+class StorageProviderError(RuntimeError):
+    """Raised when the configured storage backend fails."""
+
+
+def _extension_of(filename: str) -> str:
+    if "." not in filename:
+        return ""
+    return filename.rsplit(".", 1)[1].lower().strip()
+
+
+def validate_video_upload(file_storage: FileStorage | None) -> tuple[str, str, int]:
+    """Validate uploaded video file presence, extension, header, and size."""
+    if file_storage is None or not file_storage.filename:
+        raise StorageValidationError("Please choose a video file to upload.")
+
+    safe_name = secure_filename(file_storage.filename)
+    ext = _extension_of(safe_name)
+    allowed = current_app.config.get("ALLOWED_VIDEO_EXTENSIONS", {"mp4", "webm", "mov", "m4v"})
+    if ext not in allowed:
+        raise StorageValidationError(
+            f"Unsupported video format '.{ext or '?'}'. Allowed formats: MP4, WebM, MOV, M4V."
+        )
+
+    stream = file_storage.stream
+    pos = stream.tell()
+    stream.seek(0, 2)
+    size_bytes = stream.tell()
+    stream.seek(0)
+    header = stream.read(32)
+    stream.seek(pos)
+
+    if size_bytes <= 0:
+        raise StorageValidationError("Uploaded video file is empty.")
+
+    max_mb = int(current_app.config.get("MAX_VIDEO_UPLOAD_MB", 500))
+    if size_bytes > max_mb * 1024 * 1024:
+        raise StorageValidationError(f"Video exceeds the {max_mb} MB size limit.")
+
+    # Basic container header sanity check (MP4/MOV 'ftyp' box or WebM EBML header)
+    is_mp4_family = ext in {"mp4", "m4v", "mov"} and (b"ftyp" in header or b"moov" in header or b"mdat" in header)
+    is_webm = ext == "webm" and header.startswith(b"\x1a\x45\xdf\xa3")
+    if not (is_mp4_family or is_webm):
+        raise StorageValidationError(
+            "The uploaded file does not appear to be a valid MP4, M4V, MOV, or WebM video."
+        )
+
+    mime_type = VIDEO_MIME_BY_EXT.get(ext, mimetypes.guess_type(safe_name)[0] or "video/mp4")
+    return safe_name, mime_type, size_bytes
+
+
+def validate_and_save_thumbnail(file_storage: FileStorage | None) -> str | None:
+    """Validate and store an optional thumbnail image in private/managed thumbnails dir."""
+    if file_storage is None or not file_storage.filename:
+        return None
+
+    safe_name = secure_filename(file_storage.filename)
+    ext = _extension_of(safe_name)
+    allowed = current_app.config.get("ALLOWED_IMAGE_EXTENSIONS", {"png", "jpg", "jpeg", "webp"})
+    if ext not in allowed:
+        raise StorageValidationError(
+            f"Unsupported thumbnail format '.{ext or '?'}'. Allowed: PNG, JPG, JPEG, WebP."
+        )
+
+    stream = file_storage.stream
+    stream.seek(0, 2)
+    size_bytes = stream.tell()
+    stream.seek(0)
+    header = stream.read(16)
+    stream.seek(0)
+
+    max_mb = int(current_app.config.get("MAX_THUMBNAIL_UPLOAD_MB", 10))
+    if size_bytes <= 0 or size_bytes > max_mb * 1024 * 1024:
+        raise StorageValidationError(f"Thumbnail must be between 1 byte and {max_mb} MB.")
+
+    if not any(header.startswith(sig) for sig in IMAGE_SIGNATURES):
+        raise StorageValidationError("Uploaded thumbnail is not a valid PNG, JPEG, or WebP image.")
+
+    thumb_dir = Path(current_app.config["THUMBNAIL_DIR"])
+    thumb_dir.mkdir(parents=True, exist_ok=True)
+    stored_name = f"{secrets.token_hex(12)}_{safe_name}"
+    dest_path = thumb_dir / stored_name
+    file_storage.save(dest_path)
+    return f"uploads/thumbnails/{stored_name}"
+
+
+def is_cloudflare_configured() -> bool:
+    cfg = current_app.config
+    return bool(
+        cfg.get("VIDEO_STORAGE_PROVIDER") == "cloudflare_stream"
+        and cfg.get("CLOUDFLARE_ACCOUNT_ID")
+        and cfg.get("CLOUDFLARE_API_TOKEN")
+    )
+
+
+def save_private_video(file_storage: FileStorage) -> dict[str, Any]:
+    """Store a private video either in Cloudflare Stream (prod) or non-public local storage (dev)."""
+    safe_name, mime_type, size_bytes = validate_video_upload(file_storage)
+
+    if current_app.config.get("VIDEO_STORAGE_PROVIDER") == "cloudflare_stream":
+        if not is_cloudflare_configured():
+            raise StorageProviderError(
+                "Cloudflare Stream is selected, but CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are missing."
+            )
+        return _upload_to_cloudflare_stream(file_storage, safe_name, mime_type, size_bytes)
+
+    video_dir = Path(current_app.config["PRIVATE_VIDEO_DIR"])
+    video_dir.mkdir(parents=True, exist_ok=True)
+    stored_key = f"{secrets.token_hex(16)}_{safe_name}"
+    dest = video_dir / stored_key
+    file_storage.stream.seek(0)
+    file_storage.save(dest)
+
+    return {
+        "storage_provider": "local",
+        "storage_key": stored_key,
+        "original_filename": safe_name,
+        "mime_type": mime_type,
+        "file_size_bytes": size_bytes,
+    }
+
+
+def _upload_to_cloudflare_stream(
+    file_storage: FileStorage, safe_name: str, mime_type: str, size_bytes: int
+) -> dict[str, Any]:
+    """Upload private video to Cloudflare Stream with requireSignedURLs enabled."""
+    account_id = current_app.config["CLOUDFLARE_ACCOUNT_ID"]
+    api_token = current_app.config["CLOUDFLARE_API_TOKEN"]
+    endpoint = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/stream"
+
+    file_storage.stream.seek(0)
+    resp = requests.post(
+        endpoint,
+        headers={"Authorization": f"Bearer {api_token}"},
+        files={"file": (safe_name, file_storage.stream, mime_type)},
+        data={"requireSignedURLs": "true"},
+        timeout=120,
+    )
+    if resp.status_code >= 400:
+        raise StorageProviderError(f"Cloudflare Stream upload failed ({resp.status_code}).")
+
+    payload = resp.json()
+    if not payload.get("success") or not payload.get("result", {}).get("uid"):
+        raise StorageProviderError("Cloudflare Stream did not return a valid video UID.")
+
+    result = payload["result"]
+    duration = result.get("duration")
+    return {
+        "storage_provider": "cloudflare_stream",
+        "storage_key": result["uid"],
+        "original_filename": safe_name,
+        "mime_type": mime_type,
+        "file_size_bytes": size_bytes,
+        "duration_seconds": int(round(duration)) if duration else None,
+    }
+
+
+def delete_stored_video(storage_provider: str, storage_key: str) -> None:
+    """Remove stored video from local private storage or Cloudflare Stream."""
+    if not storage_key:
+        return
+    if storage_provider == "local":
+        candidate = Path(current_app.config["PRIVATE_VIDEO_DIR"]) / storage_key
+        if candidate.is_file():
+            candidate.unlink(missing_ok=True)
+    elif storage_provider == "cloudflare_stream" and is_cloudflare_configured():
+        account_id = current_app.config["CLOUDFLARE_ACCOUNT_ID"]
+        api_token = current_app.config["CLOUDFLARE_API_TOKEN"]
+        endpoint = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/{storage_key}"
+        try:
+            requests.delete(
+                endpoint,
+                headers={"Authorization": f"Bearer {api_token}"},
+                timeout=30,
+            )
+        except requests.RequestException:
+            pass
+
+
+def generate_signed_local_stream_token(
+    *, link_id: int | None, video_id: int, session_token: str, is_admin_preview: bool = False
+) -> str:
+    """Create a short-lived HMAC-SHA256 signed playback token for /stream/<token>."""
+    ttl = int(current_app.config.get("SIGNED_STREAM_TTL_SECONDS", 120))
+    payload = {
+        "lid": link_id,
+        "vid": video_id,
+        "st": session_token,
+        "adm": 1 if is_admin_preview else 0,
+        "exp": int(time.time()) + ttl,
+        "nonce": secrets.token_hex(8),
+    }
+    raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    encoded = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    secret = current_app.config["SECRET_KEY"].encode("utf-8")
+    sig = hmac.new(secret, encoded.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{encoded}.{sig}"
+
+
+def verify_signed_local_stream_token(token: str) -> dict[str, Any] | None:
+    """Verify HMAC signature and expiry of a short-lived playback token."""
+    if not token or "." not in token:
+        return None
+    try:
+        encoded, sig = token.rsplit(".", 1)
+        secret = current_app.config["SECRET_KEY"].encode("utf-8")
+        expected_sig = hmac.new(secret, encoded.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected_sig):
+            return None
+        padded = encoded + "=" * (-len(encoded) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+        if int(payload.get("exp", 0)) < int(time.time()):
+            return None
+        return payload
+    except Exception:
+        return None
+
+
+def generate_cloudflare_signed_playback_url(video_uid: str) -> dict[str, str]:
+    """Generate a short-lived RS256 signed Cloudflare Stream playback URL."""
+    key_id = current_app.config.get("CLOUDFLARE_STREAM_KEY_ID", "")
+    jwk_b64 = current_app.config.get("CLOUDFLARE_STREAM_JWK", "")
+    subdomain = current_app.config.get("CLOUDFLARE_STREAM_CUSTOMER_SUBDOMAIN", "").strip()
+    ttl = int(current_app.config.get("SIGNED_STREAM_TTL_SECONDS", 120))
+
+    if not (key_id and jwk_b64 and subdomain):
+        raise StorageProviderError(
+            "Cloudflare Stream signing credentials (KEY_ID, JWK, CUSTOMER_SUBDOMAIN) are not configured."
+        )
+
+    jwk_json = base64.b64decode(jwk_b64).decode("utf-8")
+    private_key = jwt.algorithms.RSAAlgorithm.from_jwk(jwk_json)
+    now = int(time.time())
+    claims = {
+        "sub": video_uid,
+        "kid": key_id,
+        "exp": now + ttl,
+        "nbf": now - 10,
+        "downloadable": False,
+        "accessRules": [{"type": "any", "action": "allow"}],
+    }
+    signed_jwt = jwt.encode(
+        claims,
+        private_key,
+        algorithm="RS256",
+        headers={"kid": key_id},
+    )
+    host = subdomain if subdomain.startswith("https://") else f"https://{subdomain}"
+    return {
+        "kind": "cloudflare_iframe",
+        "iframe_url": f"{host}/{signed_jwt}/iframe",
+        "hls_url": f"{host}/{signed_jwt}/manifest/video.m3u8",
+    }
+
+
+def build_playback_source(
+    *, video, link_id: int | None, session_token: str, is_admin_preview: bool = False
+) -> dict[str, str]:
+    """Return playback descriptor (never exposing direct storage path or raw URL)."""
+    if video.storage_provider == "cloudflare_stream":
+        return generate_cloudflare_signed_playback_url(video.storage_key)
+
+    stream_token = generate_signed_local_stream_token(
+        link_id=link_id,
+        video_id=video.id,
+        session_token=session_token,
+        is_admin_preview=is_admin_preview,
+    )
+    return {
+        "kind": "local_signed_stream",
+        "stream_url": url_for("watch.stream_video", stream_token=stream_token),
+        "mime_type": video.mime_type or "video/mp4",
+    }
