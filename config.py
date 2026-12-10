@@ -116,13 +116,21 @@ class BaseConfig:
         "SUPABASE_STORAGE_BUCKET", "shree-yoga-media"
     ).strip()
 
-    # Cloudflare R2 Private Storage (10 GB free, supports 100-500 MB+ videos, zero egress fees)
+    # Cloudflare R2 / Backblaze B2 / S3 Private Storage (10 GB free, supports 100-500 MB+ videos)
     R2_ACCOUNT_ID = (
         os.environ.get("R2_ACCOUNT_ID") or os.environ.get("CLOUDFLARE_ACCOUNT_ID") or ""
     ).strip()
     R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
     R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip()
     R2_BUCKET_NAME = os.environ.get("R2_BUCKET_NAME", "shree-yoga-media").strip()
+
+    S3_ENDPOINT_URL = os.environ.get("S3_ENDPOINT_URL", "").strip().rstrip("/")
+    S3_REGION = os.environ.get("S3_REGION", "").strip()
+    S3_ACCESS_KEY_ID = (os.environ.get("S3_ACCESS_KEY_ID") or R2_ACCESS_KEY_ID).strip()
+    S3_SECRET_ACCESS_KEY = (
+        os.environ.get("S3_SECRET_ACCESS_KEY") or R2_SECRET_ACCESS_KEY
+    ).strip()
+    S3_BUCKET_NAME = (os.environ.get("S3_BUCKET_NAME") or R2_BUCKET_NAME).strip()
 
     # One-time watch policy
     DEFAULT_LINK_EXPIRY_DAYS = int(os.environ.get("DEFAULT_LINK_EXPIRY_DAYS", "7"))
