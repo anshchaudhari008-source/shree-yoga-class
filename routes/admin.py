@@ -14,6 +14,7 @@ from services.link_service import build_private_watch_url
 from services.storage_service import (
     StorageValidationError,
     is_cloudflare_configured,
+    is_supabase_configured,
     validate_and_save_thumbnail,
 )
 
@@ -162,6 +163,7 @@ def settings():
         site=site,
         storage_provider=current_app.config.get("VIDEO_STORAGE_PROVIDER", "local"),
         cloudflare_ready=is_cloudflare_configured(),
+        supabase_ready=is_supabase_configured(),
         sample_count=Video.query.filter_by(is_sample=True).count(),
     )
 

@@ -32,7 +32,13 @@ from services.link_service import (
     record_watch_progress,
     validate_link_status_for_intro,
 )
-from services.storage_service import build_playback_source, verify_signed_local_stream_token
+from services.storage_service import (
+    StorageProviderError,
+    build_playback_source,
+    create_supabase_signed_url,
+    is_supabase_configured,
+    verify_signed_local_stream_token,
+)
 
 watch_bp = Blueprint("watch", __name__)
 
@@ -219,9 +225,14 @@ def serve_intro_photo(filename: str):
     intro_dir = Path(current_app.config["INTRO_MEDIA_DIR"]).resolve()
     safe_name = Path(filename).name
     target = (intro_dir / safe_name).resolve()
-    if target.parent != intro_dir or not target.is_file():
-        abort(404)
-    return send_from_directory(intro_dir, safe_name)
+    if target.parent == intro_dir and target.is_file():
+        return send_from_directory(intro_dir, safe_name)
+    if is_supabase_configured():
+        try:
+            return redirect(create_supabase_signed_url(f"intro/{safe_name}", expires_in=600))
+        except StorageProviderError:
+            abort(404)
+    abort(404)
 
 
 @watch_bp.route("/api/watch/<token>/progress", methods=["POST"])
@@ -292,7 +303,7 @@ def stream_video(stream_token: str):
     is_admin_preview = bool(payload.get("adm"))
 
     video = db.session.get(Video, int(video_id)) if video_id else None
-    if video is None or video.storage_provider != "local":
+    if video is None or video.storage_provider not in {"local", "supabase"}:
         abort(404)
 
     if is_admin_preview:
@@ -313,6 +324,14 @@ def stream_video(stream_token: str):
         ).first()
         if ws is None:
             abort(403)
+
+    if video.storage_provider == "supabase":
+        if not is_supabase_configured():
+            abort(503)
+        try:
+            return redirect(create_supabase_signed_url(video.storage_key))
+        except StorageProviderError:
+            abort(502)
 
     video_dir = Path(current_app.config["PRIVATE_VIDEO_DIR"]).resolve()
     safe_key = Path(video.storage_key).name

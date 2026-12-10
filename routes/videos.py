@@ -26,8 +26,10 @@ from services.storage_service import (
     StorageProviderError,
     StorageValidationError,
     build_playback_source,
+    create_supabase_signed_url,
     delete_stored_video,
     is_cloudflare_configured,
+    is_supabase_configured,
     save_private_video,
     validate_and_save_thumbnail,
 )
@@ -299,6 +301,11 @@ def serve_uploaded_thumbnail(filename: str):
     thumb_dir = Path(current_app.config["THUMBNAIL_DIR"]).resolve()
     safe_name = Path(filename).name
     target = (thumb_dir / safe_name).resolve()
-    if target.parent != thumb_dir or not target.is_file():
-        abort(404)
-    return send_from_directory(thumb_dir, safe_name)
+    if target.parent == thumb_dir and target.is_file():
+        return send_from_directory(thumb_dir, safe_name)
+    if is_supabase_configured():
+        try:
+            return redirect(create_supabase_signed_url(f"thumbnails/{safe_name}", expires_in=600))
+        except StorageProviderError:
+            abort(404)
+    abort(404)
