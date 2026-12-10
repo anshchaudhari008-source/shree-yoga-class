@@ -35,8 +35,11 @@ from services.link_service import (
 from services.storage_service import (
     StorageProviderError,
     build_playback_source,
+    create_r2_signed_url,
     create_supabase_signed_url,
+    is_r2_configured,
     is_supabase_configured,
+    sign_remote_media_url,
     verify_signed_local_stream_token,
 )
 
@@ -227,11 +230,12 @@ def serve_intro_photo(filename: str):
     target = (intro_dir / safe_name).resolve()
     if target.parent == intro_dir and target.is_file():
         return send_from_directory(intro_dir, safe_name)
-    if is_supabase_configured():
-        try:
-            return redirect(create_supabase_signed_url(f"intro/{safe_name}", expires_in=600))
-        except StorageProviderError:
-            abort(404)
+    try:
+        signed = sign_remote_media_url(f"intro/{safe_name}", expires_in=600)
+        if signed:
+            return redirect(signed)
+    except StorageProviderError:
+        abort(404)
     abort(404)
 
 
@@ -303,7 +307,7 @@ def stream_video(stream_token: str):
     is_admin_preview = bool(payload.get("adm"))
 
     video = db.session.get(Video, int(video_id)) if video_id else None
-    if video is None or video.storage_provider not in {"local", "supabase"}:
+    if video is None or video.storage_provider not in {"local", "supabase", "cloudflare_r2"}:
         abort(404)
 
     if is_admin_preview:
@@ -324,6 +328,14 @@ def stream_video(stream_token: str):
         ).first()
         if ws is None:
             abort(403)
+
+    if video.storage_provider == "cloudflare_r2":
+        if not is_r2_configured():
+            abort(503)
+        try:
+            return redirect(create_r2_signed_url(video.storage_key, content_type=video.mime_type))
+        except StorageProviderError:
+            abort(502)
 
     if video.storage_provider == "supabase":
         if not is_supabase_configured():
