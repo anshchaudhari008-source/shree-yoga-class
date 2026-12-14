@@ -40,9 +40,15 @@
         class="video-player-element"
         oncontextmenu="return false;"
       >
-        <source src="{{ playback.stream_url }}" type="{{ playback.mime_type }}" />
+        <source
+          src="{{ playback.stream_url }}"
+          {% if playback.mime_type and playback.mime_type != 'video/quicktime' %}type="{{ playback.mime_type }}"{% endif %}
+        />
         Your browser does not support HTML5 video playback.
       </video>
+      <div id="watchPlaybackError" class="flash flash-error hidden" role="alert" style="margin-top: 0.75rem;">
+        <span>Video could not be played on this device. Please refresh once, or ask the instructor to upload an MP4 (H.264) version of this session.</span>
+      </div>
     {% endif %}
   </div>
 
