@@ -12,8 +12,10 @@
   var sessionToken = wrapper.getAttribute("data-session-token");
   var resumeAt = parseFloat(wrapper.getAttribute("data-resume-at") || "0") || 0;
   var progressUrl = wrapper.getAttribute("data-progress-url");
+  var refreshUrl = wrapper.getAttribute("data-refresh-url");
   var playbackKind = wrapper.getAttribute("data-playback-kind");
   var completedBanner = document.getElementById("watchCompletedBanner");
+  var playbackErrorBanner = document.getElementById("watchPlaybackError");
   var csrfMeta = document.querySelector('meta[name="csrf-token"]');
   var csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
 
@@ -71,9 +73,56 @@
       .catch(function () {});
   }
 
-  // Local HTML5 video mode
+  // Local / Signed-stream HTML5 video mode
   var videoEl = document.getElementById("privateYogaVideo");
   if (videoEl) {
+    var sourceEl = videoEl.querySelector("source");
+    var refreshedOnce = false;
+
+    function handleStreamError() {
+      if (isCompleted) return;
+      if (!refreshedOnce && refreshUrl) {
+        refreshedOnce = true;
+        fetch(refreshUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+          body: JSON.stringify({ session_token: sessionToken }),
+        })
+          .then(function (resp) {
+            return resp.ok ? resp.json() : null;
+          })
+          .then(function (data) {
+            if (data && data.ok && data.playback && data.playback.stream_url) {
+              if (sourceEl) {
+                sourceEl.src = data.playback.stream_url;
+              } else {
+                videoEl.src = data.playback.stream_url;
+              }
+              videoEl.load();
+              return;
+            }
+            if (playbackErrorBanner) playbackErrorBanner.classList.remove("hidden");
+          })
+          .catch(function () {
+            if (playbackErrorBanner) playbackErrorBanner.classList.remove("hidden");
+          });
+        return;
+      }
+      if (playbackErrorBanner) playbackErrorBanner.classList.remove("hidden");
+    }
+
+    videoEl.addEventListener("error", handleStreamError);
+    if (sourceEl) {
+      sourceEl.addEventListener("error", handleStreamError);
+    }
+
+    videoEl.addEventListener("loadeddata", function () {
+      if (playbackErrorBanner) playbackErrorBanner.classList.add("hidden");
+    });
+
     videoEl.addEventListener("contextmenu", function (e) {
       e.preventDefault();
     });
