@@ -29,7 +29,10 @@
         class="video-player-element"
         poster="{{ media_url(video.thumbnail_path, video.yoga_class.thumbnail_path) }}"
       >
-        <source src="{{ playback.stream_url }}" type="{{ playback.mime_type }}" />
+        <source
+          src="{{ playback.stream_url }}"
+          {% if playback.mime_type and playback.mime_type != 'video/quicktime' %}type="{{ playback.mime_type }}"{% endif %}
+        />
         Your browser does not support HTML5 video playback.
       </video>
     {% endif %}

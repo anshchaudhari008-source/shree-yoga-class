@@ -24,6 +24,15 @@
     {% if storage_provider == 'cloudflare_stream' and cloudflare_ready %}
       <span class="badge badge-active">Cloudflare Stream Active</span>
       <span>Uploads are secured with Cloudflare Stream private signed playback.</span>
+    {% elif storage_provider == 'backblaze_b2' and r2_ready %}
+      <span class="badge badge-active">Backblaze B2 Private Storage Active</span>
+      <span>Large videos (up to {{ config.MAX_VIDEO_UPLOAD_MB }} MB) are stored permanently in your private Backblaze B2 bucket.</span>
+    {% elif storage_provider in ['cloudflare_r2', 's3'] and r2_ready %}
+      <span class="badge badge-active">Cloudflare R2 / S3 Private Storage Active</span>
+      <span>Large videos (up to {{ config.MAX_VIDEO_UPLOAD_MB }} MB) are stored permanently in private object storage.</span>
+    {% elif storage_provider == 'supabase' and supabase_ready %}
+      <span class="badge badge-active">Supabase Private Storage Active</span>
+      <span>Videos up to 50 MB are stored permanently in Supabase private storage.</span>
     {% else %}
       <span class="badge badge-gold">Local Private Storage Mode</span>
       <span>Videos are stored outside public static folders and served only via short-lived signed tokens.</span>
@@ -61,7 +70,7 @@
           <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </div>
         <strong class="upload-dropzone-title">Drag &amp; drop your video file here, or click to browse</strong>
-        <span class="upload-dropzone-sub">MP4, WebM, MOV, or M4V up to {{ config.MAX_VIDEO_UPLOAD_MB }} MB — stored securely with signed playback</span>
+        <span class="upload-dropzone-sub">MP4, WebM, MOV, or M4V up to {{ config.MAX_VIDEO_UPLOAD_MB }} MB — for iPhone &amp; Android compatibility, MP4 (H.264) or iPhone "Most Compatible" camera format is recommended</span>
         <span id="selectedVideoInfo" class="upload-selected-file hidden"></span>
         <input type="file" id="video" name="video" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" required class="upload-file-input" />
       </div>
