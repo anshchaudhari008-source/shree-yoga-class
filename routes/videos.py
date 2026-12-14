@@ -28,6 +28,8 @@ from services.storage_service import (
     build_playback_source,
     delete_stored_video,
     is_cloudflare_configured,
+    is_r2_configured,
+    is_supabase_configured,
     sign_remote_media_url,
     save_private_video,
     validate_and_save_thumbnail,
@@ -108,6 +110,8 @@ def upload_video():
                     preselect_class_id=class_id or preselect_class_id,
                     storage_provider=current_app.config.get("VIDEO_STORAGE_PROVIDER", "local"),
                     cloudflare_ready=is_cloudflare_configured(),
+                    r2_ready=is_r2_configured(),
+                    supabase_ready=is_supabase_configured(),
                 ),
                 status,
             )
@@ -186,6 +190,8 @@ def upload_video():
         preselect_class_id=preselect_class_id,
         storage_provider=current_app.config.get("VIDEO_STORAGE_PROVIDER", "local"),
         cloudflare_ready=is_cloudflare_configured(),
+        r2_ready=is_r2_configured(),
+        supabase_ready=is_supabase_configured(),
     )
 
 
