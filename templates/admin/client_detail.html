@@ -94,8 +94,8 @@
                   <span class="status-pill status-{{ st|lower }}">{{ st }}</span>
                 </td>
                 <td data-label="Created / Expires">
-                  <div>{{ link.created_at.strftime('%d %b %Y') }}</div>
-                  <div class="cell-sub">Exp: {{ link.expires_at.strftime('%d %b %Y') }}</div>
+                  <div>{{ link.created_at|local_dt }}</div>
+                  <div class="cell-sub">Exp: {{ link.expires_at|local_dt }}</div>
                 </td>
                 <td data-label="Progress">{{ '%.0f'|format(link.max_progress_pct) }}%</td>
                 <td data-label="Actions">

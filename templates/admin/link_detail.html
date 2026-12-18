@@ -75,10 +75,10 @@
       <div><dt>Class</dt><dd>{{ link.video.yoga_class.name }}</dd></div>
       <div><dt>Video</dt><dd>{{ link.video.title }}</dd></div>
       <div><dt>Access Mode</dt><dd>{{ 'One-Time Watch' if link.access_type == 'ONE_TIME' else 'Multi-Watch Until Expiry' }}</dd></div>
-      <div><dt>Created</dt><dd>{{ link.created_at.strftime('%d %b %Y, %I:%M %p') }}</dd></div>
-      <div><dt>Expires</dt><dd>{{ link.expires_at.strftime('%d %b %Y, %I:%M %p') }}</dd></div>
-      <div><dt>First Opened</dt><dd>{{ link.first_opened_at.strftime('%d %b %Y, %I:%M %p') if link.first_opened_at else 'Not opened yet' }}</dd></div>
-      <div><dt>Completed At</dt><dd>{{ link.completed_at.strftime('%d %b %Y, %I:%M %p') if link.completed_at else '—' }}</dd></div>
+      <div><dt>Created</dt><dd>{{ link.created_at|local_dt }}</dd></div>
+      <div><dt>Expires</dt><dd>{{ link.expires_at|local_dt }}</dd></div>
+      <div><dt>First Opened</dt><dd>{{ link.first_opened_at|local_dt if link.first_opened_at else 'Not opened yet' }}</dd></div>
+      <div><dt>Completed At</dt><dd>{{ link.completed_at|local_dt if link.completed_at else '—' }}</dd></div>
       <div><dt>Watch Progress</dt><dd>{{ '%.1f'|format(link.max_progress_pct) }}% (Threshold: {{ link.completion_threshold }}%)</dd></div>
       <div><dt>Reset Count</dt><dd>{{ link.reset_count }}</dd></div>
     </dl>
@@ -123,9 +123,9 @@
         <tbody>
           {% for ws in sessions %}
             <tr>
-              <td data-label="Opened At">{{ ws.started_at.strftime('%d %b %Y, %I:%M %p') }}</td>
-              <td data-label="Last Activity">{{ ws.last_heartbeat_at.strftime('%d %b %Y, %I:%M %p') }}</td>
-              <td data-label="Ended At">{{ ws.ended_at.strftime('%d %b %Y, %I:%M %p') if ws.ended_at else '—' }}</td>
+              <td data-label="Opened At">{{ ws.started_at|local_dt }}</td>
+              <td data-label="Last Activity">{{ ws.last_heartbeat_at|local_dt }}</td>
+              <td data-label="Ended At">{{ ws.ended_at|local_dt if ws.ended_at else '—' }}</td>
               <td data-label="Progress">{{ '%.1f'|format(ws.progress_pct) }}%</td>
               <td data-label="Session State">
                 <span class="badge badge-{{ 'active' if ws.is_active else 'muted' }}">

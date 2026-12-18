@@ -38,7 +38,7 @@
               </div>
             </td>
             <td data-label="Duration">{{ vid.formatted_duration }}</td>
-            <td data-label="Uploaded">{{ vid.created_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Uploaded">{{ vid.created_at|local_dt('%d %b %Y') }}</td>
             <td data-label="Status">
               <span class="badge badge-{{ 'active' if vid.status == 'active' else 'muted' }}">{{ vid.status|title }}</span>
             </td>

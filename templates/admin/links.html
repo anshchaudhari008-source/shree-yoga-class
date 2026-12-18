@@ -90,8 +90,14 @@
                 title="Open private client link"
               >{{ item.watch_url }}</a>
             </td>
-            <td data-label="Created">{{ link.created_at.strftime('%d %b %Y') }}</td>
-            <td data-label="Expires">{{ link.expires_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Created">
+              <div>{{ link.created_at|local_dt('%d %b %Y') }}</div>
+              <div class="cell-sub">{{ link.created_at|local_dt('%I:%M %p IST') }}</div>
+            </td>
+            <td data-label="Expires">
+              <div>{{ link.expires_at|local_dt('%d %b %Y') }}</div>
+              <div class="cell-sub">{{ link.expires_at|local_dt('%I:%M %p IST') }}</div>
+            </td>
             <td data-label="Status">
               <span class="status-pill status-{{ st|lower }}">
                 {% if st == 'ACTIVE' %}🟢 Active

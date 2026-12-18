@@ -125,7 +125,7 @@
                 <div class="cell-sub">{{ row.latest_link.video.title }} ({{ row.latest_link.effective_status }})</div>
               {% endif %}
             </td>
-            <td data-label="Saved On">{{ c.created_at.strftime('%d %b %Y') }}</td>
+            <td data-label="Saved On">{{ c.created_at|local_dt('%d %b %Y') }}</td>
             <td data-label="Actions">
               <div class="action-group">
                 <a href="{{ url_for('links.generate_link', client_id=c.id) }}" class="btn btn-gold btn-xs">+ Generate Link</a>
