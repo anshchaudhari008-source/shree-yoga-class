@@ -70,7 +70,7 @@
     {% if link.access_type == 'ONE_TIME' %}
       <span>🔒 Personal One-Time Session — Once you finish watching this class, this link will automatically complete.</span>
     {% else %}
-      <span>🔒 Personal Private Session — Valid until {{ link.expires_at.strftime('%d %b %Y') }}.</span>
+      <span>🔒 Personal Private Session — Valid until {{ link.expires_at|local_dt }}.</span>
     {% endif %}
   </div>
 </section>

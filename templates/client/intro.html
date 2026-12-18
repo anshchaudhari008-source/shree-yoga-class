@@ -82,7 +82,7 @@
       {% if link and link.access_type == 'ONE_TIME' %}
         <span class="intro-access-note">🔒 Personal One-Time Session — Begins only when you tap below</span>
       {% elif link %}
-        <span class="intro-access-note">🔒 Personal Private Session — Valid until {{ link.expires_at.strftime('%d %b %Y') }}</span>
+        <span class="intro-access-note">🔒 Personal Private Session — Valid until {{ link.expires_at|local_dt }}</span>
       {% else %}
         <span class="intro-access-note">🔒 Preview of your personal private session card</span>
       {% endif %}
