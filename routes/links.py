@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import func
 
-from models import Client, PrivateVideoLink, Video, db, utcnow
+from models import IST, Client, PrivateVideoLink, Video, db, utcnow
 from models.private_link import AccessType, LinkStatus
 from services.auth_service import admin_required, get_current_admin, get_site_settings
 from services.link_service import (
@@ -32,7 +32,8 @@ def _compute_expiry(preset: str, custom_raw: str | None) -> datetime:
         try:
             dt = datetime.fromisoformat(custom_raw.strip())
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=IST)
+            dt = dt.astimezone(timezone.utc)
             if dt > now:
                 return dt
         except ValueError:
