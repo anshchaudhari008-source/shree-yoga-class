@@ -12,7 +12,7 @@ from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import get_config_class
-from models import db
+from models import db, to_ist
 from routes.admin import admin_bp
 from routes.auth import auth_bp
 from routes.classes import classes_bp
@@ -72,13 +72,12 @@ def create_app(env_name: str | None = None, config_overrides: dict | None = None
     limiter.limit("120 per minute")(app.view_functions["watch.report_progress"])
 
     @app.template_filter("local_dt")
-    def format_local_datetime(dt, fmt: str = "%d %b %Y, %I:%M %p") -> str:
-        """Convert stored UTC datetime to actual local system timezone for display."""
-        if dt is None:
+    def format_local_datetime(dt, fmt: str = "%d %b %Y, %I:%M %p IST") -> str:
+        """Convert stored UTC datetime to Indian Standard Time (IST, UTC+05:30) for display."""
+        ist_dt = to_ist(dt)
+        if ist_dt is None:
             return "—"
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone().strftime(fmt)
+        return ist_dt.strftime(fmt)
 
     @app.context_processor
     def inject_branding():
